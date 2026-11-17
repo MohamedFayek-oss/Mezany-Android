@@ -17,7 +17,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.mezany.ui.theme.MezanyTheme
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.example.mezany.core.WatchBurnMath
 import java.time.LocalDate
@@ -46,9 +47,8 @@ private fun MezanyApp() {
     val scale = rememberScaleConnection()
     val bump:()->Unit = {refresh++}
     val notify:(String)->Unit = { msg-> Toast.makeText(context,msg,Toast.LENGTH_LONG).show() }
-    val colors = lightColorScheme(primary=Color(0xff287566), secondary=Color(0xff5c766a),background=Color(0xfff8faf6),surface=Color.White)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        MaterialTheme(colorScheme=colors) {
+        MezanyTheme() {
             Scaffold(
                 topBar={
                     Surface(modifier=Modifier.statusBarsPadding(),color=MaterialTheme.colorScheme.surface,tonalElevation=3.dp) {
@@ -60,10 +60,20 @@ private fun MezanyApp() {
                     }
                 },
                 bottomBar={
-                    NavigationBar {
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                         val tabs=listOf(Triple("home","🏠","يومي"),Triple("food","🍽️","أكلي"),Triple("activity","🚶","نشاطي"),Triple("body","📏","جسمي"),Triple("reports","📊","تقاريري"))
                         tabs.forEach { (id,emoji,label)->
-                            NavigationBarItem(selected=screen==id,onClick={screen=id},icon={Text(emoji)},label={Text(label,maxLines=1)})
+                            NavigationBarItem(
+                                selected=screen==id,
+                                onClick={screen=id},
+                                icon={Text(emoji)},
+                                label={Text(label,maxLines=1)},
+                                colors=NavigationBarItemDefaults.colors(
+                                    selectedIconColor=MaterialTheme.colorScheme.primary,
+                                    selectedTextColor=MaterialTheme.colorScheme.primary,
+                                    indicatorColor=MaterialTheme.colorScheme.primaryContainer
+                                )
+                            )
                         }
                     }
                 }
@@ -94,7 +104,7 @@ private fun MezanyApp() {
     }
 }
 @Composable internal fun InfoCard(title:String,content:@Composable ColumnScope.()->Unit) {
-    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.4f))) {
+    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f))) {
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
             content()
