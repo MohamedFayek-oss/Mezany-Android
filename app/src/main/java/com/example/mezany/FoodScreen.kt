@@ -74,7 +74,16 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                     }
                 }
                 if(undo!=null) {
-                    OutlinedButton(onClick={db.restoreMeal(undo!!);undo=null;bump()}){Text("تراجع عن آخر حذف أو تعديل")}
+                    OutlinedButton(onClick={
+                        try {
+                            db.restoreMeal(undo!!)
+                            undo=null
+                            bump()
+                            notify("تم التراجع بنجاح")
+                        } catch (e: Exception) {
+                            notify(e.message ?: "تعذر التراجع؛ راجع الكمية المتبقية من الحلة")
+                        }
+                    }){Text("تراجع عن آخر حذف أو تعديل")}
                 }
             }
         }

@@ -112,6 +112,18 @@ internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationConte
         return writableDatabase.insertOrThrow("meals",null,v)
     }
     fun restoreMeal(old:Meal) {
+        // An undo must never overfill the original cooked batch if another serving was added meanwhile.
+        if (old.batchId != null) {
+            val batch = batches().firstOrNull { it.id == old.batchId }
+                ?: error("الحلة الأصلية لم تعد موجودة")
+            val replacingGrams = select(
+                "SELECT grams FROM meals WHERE id=? AND batch_id=?",
+                arrayOf(old.id.toString(), old.batchId.toString())
+            ) { it.double("grams") }.firstOrNull() ?: 0.0
+            require(old.grams <= remainingBatchGrams(batch) + replacingGrams + 1e-6) {
+                "تعذر التراجع: تم استهلاك الكمية المتاحة من الحلة بالفعل"
+            }
+        }
         val v=values("id" to old.id,"date" to old.date,"meal_group" to old.group,"food_name" to old.foodName,"grams" to old.grams,"kcal100" to old.kcal100,"protein100" to old.protein100,"kcal" to old.kcal,"protein" to old.protein,"source" to old.source,"batch_id" to old.batchId,"created_ms" to old.createdMs)
         writableDatabase.insertWithOnConflict("meals",null,v,SQLiteDatabase.CONFLICT_REPLACE)
     }
