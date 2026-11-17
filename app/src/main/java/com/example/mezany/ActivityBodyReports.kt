@@ -58,6 +58,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
     var thigh by rememberSaveable {mutableStateOf("")}
     val measurements=remember(refresh){db.measurements()}
     var comparisonId by rememberSaveable {mutableStateOf<Long?>(null)}
+    var pendingDeleteId by rememberSaveable {mutableStateOf<Long?>(null)}
     SectionTitle("جسمي", "قياسات يدوية وقراءات Health Connect — بدون ادعاء تحديد دهون مناطق الجسم")
     ScaleConnectionCard(scaleState, requestScalePermission)
     InfoCard("سجل قياسات جديدة") {
@@ -101,7 +102,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 Text("${m.date}: ${number(m.weight)} كجم",modifier=Modifier.weight(1f))
                 if(newest?.id!=m.id)TextButton(onClick={comparisonId=m.id}){Text("قارن")}
-                TextButton(onClick={db.deleteMeasurement(m.id);bump()}){Text("حذف")}
+                TextButton(onClick={pendingDeleteId=m.id}){Text("حذف")}
             }
         }
         val old=measurements.firstOrNull{it.id==comparisonId}
@@ -120,6 +121,25 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
             if(old.hips!=null&&newest.hips!=null)Text("الأرداف: ${number(newest.hips-old.hips)} سم")
             Hint("اختلاف المحيط لا يثبت مقدار الدهون المفقودة في المنطقة. 3D بالصور محفوظ كمرحلة متقدمة، غير منفذ هنا.")
         }
+    }
+    // Body measurements have no immediate undo; require confirmation before destructive deletion.
+    val selectedForDeletion=measurements.firstOrNull { it.id==pendingDeleteId }
+    if (selectedForDeletion!=null) {
+        AlertDialog(
+            onDismissRequest={pendingDeleteId=null},
+            title={Text("تأكيد حذف القياس")},
+            text={Text("هل تريد حذف جلسة القياس بتاريخ ${selectedForDeletion.date}؟ لن تُحذف قياسات أخرى، ولا يمكن التراجع عن هذا الحذف من الشاشة.")},
+            confirmButton={
+                TextButton(onClick={
+                    db.deleteMeasurement(selectedForDeletion.id)
+                    pendingDeleteId=null
+                    comparisonId=null
+                    bump()
+                    notify("تم حذف جلسة القياس")
+                }) {Text("حذف القياس",color=MaterialTheme.colorScheme.error)}
+            },
+            dismissButton={TextButton(onClick={pendingDeleteId=null}){Text("إلغاء")}}
+        )
     }
 }
 
