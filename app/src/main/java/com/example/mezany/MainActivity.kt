@@ -13,6 +13,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +62,13 @@ private fun MezanyApp() {
                             modifier=Modifier.fillMaxWidth().heightIn(min=56.dp).padding(horizontal=12.dp),
                             verticalAlignment=Alignment.CenterVertically
                         ) {
+                            Icon(
+                                painter=painterResource(R.drawable.ic_launcher_foreground),
+                                contentDescription=null,
+                                tint=Color.Unspecified,
+                                modifier=Modifier.size(42.dp)
+                            )
+                            Spacer(Modifier.width(2.dp))
                             Text(
                                 "ميزاني",
                                 style=MaterialTheme.typography.titleLarge,
@@ -88,12 +97,18 @@ private fun MezanyApp() {
                 },
                 bottomBar={
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        val tabs=listOf(Triple("home","🏠","يومي"),Triple("food","🍽️","أكلي"),Triple("activity","🚶","نشاطي"),Triple("body","📏","جسمي"),Triple("reports","📊","تقاريري"))
-                        tabs.forEach { (id,emoji,label)->
+                        val tabs=listOf(
+                            Triple("home",R.drawable.ic_nav_today,"يومي"),
+                            Triple("food",R.drawable.ic_nav_food,"أكلي"),
+                            Triple("activity",R.drawable.ic_nav_activity,"نشاطي"),
+                            Triple("body",R.drawable.ic_nav_body,"جسمي"),
+                            Triple("reports",R.drawable.ic_nav_reports,"تقاريري")
+                        )
+                        tabs.forEach { (id,drawable,label)->
                             NavigationBarItem(
                                 selected=screen==id,
                                 onClick={screen=id},
-                                icon={Text(emoji)},
+                                icon={Icon(painter=painterResource(drawable),contentDescription=null,modifier=Modifier.size(24.dp),tint=MaterialTheme.colorScheme.primary)},
                                 label={Text(label,maxLines=1)},
                                 colors=NavigationBarItemDefaults.colors(
                                     selectedIconColor=MaterialTheme.colorScheme.primary,
