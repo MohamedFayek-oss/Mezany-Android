@@ -1,0 +1,98 @@
+package com.example.mezany
+
+import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.example.mezany.core.BackupCrypto
+import org.json.JSONObject
+import java.time.LocalDate
+
+@Composable
+internal fun SettingsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)->Unit) {
+    val context=androidx.compose.ui.platform.LocalContext.current
+    var goal by rememberSaveable{mutableStateOf(db.setting("goal_weight")?:"70")}
+    var bmr by rememberSaveable{mutableStateOf(db.setting("bmr")?:"")}
+    var password by remember{mutableStateOf("")}
+    var restorePassword by remember{mutableStateOf("")}
+    var pendingExport by remember{mutableStateOf<ByteArray?>(null)}
+    var pendingRestore by remember{mutableStateOf<JSONObject?>(null)}
+    var pendingDescription by remember{mutableStateOf("")}
+    val createFile=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")){uri->
+        val bytes=pendingExport
+        if(uri!=null&&bytes!=null){
+            try{context.contentResolver.openOutputStream(uri)?.use{it.write(bytes)} ?: error("تعذر فتح ملف الحفظ");notify("تم إنشاء نسخة احتياطية مشفرة")}
+            catch(e:Exception){notify("فشل التصدير: ${e.message}")}
+        }
+        pendingExport=null
+    }
+    val openFile=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+        pendingRestore=null;pendingDescription=""
+        if(uri!=null){
+            try {
+                context.contentResolver.openFileDescriptor(uri,"r")?.use{descriptor->
+                    require(descriptor.statSize<=50_000_000 || descriptor.statSize==-1L){"ملف أكبر من الحد المسموح"}
+                }
+                val encrypted=context.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر فتح الملف")
+                require(encrypted.size<50_000_000){"النسخة أكبر من الحد المسموح"}
+                val pw=restorePassword.toCharArray()
+                val plaintext=try{BackupCrypto.decrypt(encrypted,pw)}finally{pw.fill('\u0000')}
+                val json=JSONObject(String(plaintext,Charsets.UTF_8))
+                pendingDescription=db.backupPreview(json)
+                pendingRestore=json
+                restorePassword=""
+                notify("تم التحقق من كلمة المرور وسلامة النسخة. راجع المحتويات قبل الاستبدال.")
+            } catch(e:Exception){notify("فشل قراءة النسخة أو كلمة المرور غير صحيحة: ${e.message}")}
+        }
+    }
+    SectionTitle("الإعدادات والخصوصية","التطبيق محلي — لا حساب ولا رفع سحابي")
+    InfoCard("أهداف الجسم والتقديرات"){
+        OutlinedTextField(value=goal,onValueChange={goal=it},label={Text("الوزن المستهدف / كجم")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+        OutlinedTextField(value=bmr,onValueChange={bmr=it},label={Text("BMR يدوي احتياطي عند غياب قراءة Health Connect — سعرة/يوم")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+        Hint("يُستخدم BMR القادم من Health Connect تلقائيًا عند وصوله. الرقم اليدوي احتياطي فقط إذا لم تصل قراءة BMR من الميزان. التقدير القديم 1551 غير معتمد تلقائيًا.")
+        Button(enabled=(parseNumber(goal)?:0.0)>0 && (bmr.isBlank() || (parseNumber(bmr)?:0.0)>0),onClick={
+            db.setSetting("goal_weight",goal.trim())
+            db.setSetting("bmr",bmr.trim())
+            bump();notify("تم تحديث الإعدادات بموافقتك")
+        }){Text("حفظ الأهداف والتقديرات")}
+    }
+    InfoCard("نسخة احتياطية يدوية مشفرة"){
+        Hint("تشمل الأطعمة والوجبات والحلل والنشاط والقياسات والتقارير وقرارات الخطط، ولا تشمل صور الجسم. النسخة لا تذهب للسحابة تلقائيًا.")
+        OutlinedTextField(value=password,onValueChange={password=it},label={Text("كلمة مرور النسخة الجديدة (10 أحرف على الأقل)")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+        Button(enabled=password.length>=10,onClick={
+            try {
+                val pw=password.toCharArray()
+                pendingExport=try{BackupCrypto.encrypt(db.exportJson().toString().toByteArray(Charsets.UTF_8),pw)}finally{pw.fill('\u0000')}
+                password=""
+                createFile.launch("mezany-backup-${LocalDate.now()}.mez")
+            } catch(e:Exception){notify(e.message?:"تعذر تصدير النسخة")}
+        }){Text("إنشاء نسخة مشفرة وحفظها")}
+        Hint("مهم: احتفظ بكلمة المرور والملف في مكان آمن خارج الموبايل. لو نسيت كلمة المرور قد تفقد إمكانية الاسترجاع.")
+    }
+    InfoCard("الاسترجاع إلى هذا الجهاز"){
+        Text("⚠️ الاسترجاع سيستبدل كل البيانات الحالية فقط بعد ما تراجع الملف وتضغط تأكيد الاستبدال.")
+        OutlinedTextField(value=restorePassword,onValueChange={restorePassword=it},label={Text("كلمة مرور النسخة المحفوظة")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+        OutlinedButton(enabled=restorePassword.isNotBlank(),onClick={openFile.launch(arrayOf("application/octet-stream","application/json","*/*"))}){Text("اختر ملف النسخة للتحقق منه")}
+        if(pendingRestore!=null){
+            Text("محتويات النسخة: $pendingDescription")
+            Text("راجع جيدًا: العملية ستستبدل بيانات التطبيق الحالية ولا تدمجها.",color=MaterialTheme.colorScheme.error)
+            Button(onClick={
+                try {db.restoreJson(pendingRestore!!);pendingRestore=null;restorePassword="";bump();notify("تم استرجاع النسخة بنجاح")}
+                catch(e:Exception){notify("فشل الاسترجاع وتُركت قاعدة البيانات دون تغيير: ${e.message}")}
+            },colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.error)){Text("أؤكد استبدال البيانات الحالية")}
+            OutlinedButton(onClick={pendingRestore=null}){Text("إلغاء الاسترجاع")}
+        }
+    }
+    InfoCard("سياسة الخصوصية المحلية"){
+        Text("• لا توجد صلاحية إنترنت في هذه النسخة.\n• لا توجد أي إشعارات أو تسجيلات صوتية أو صور للجسم.\n• Android Auto Backup مُعطّل لهذه النسخة؛ احتفظ بملف النسخة اليدوية بنفسك.\n• قراءة الساعة تتم محليًا من Health Connect بعد إذنك؛ ولا يتم إرسالها إلى خادم ميزاني.")
+        Hint("Windows 10 على جهاز التطوير يحتاج مراجعة تحديثات الأمان قبل استخدام مفاتيح إنتاج أو نشر عام.")
+    }
+}
