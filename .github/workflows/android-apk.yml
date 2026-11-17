@@ -49,10 +49,34 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
-      - name: Upload APK
+      - name: Verify debug APK and record its temporary signing certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$APKSIGNER" verify "$APK"
+          PACKAGE_LINE="$("$AAPT" dump badging "$APK" | grep -m1 '^package:')"
+          if [[ "$PACKAGE_LINE" != *"name='com.example.mezany'"* ]]; then
+            echo "::error::Unexpected APK application ID"
+            exit 1
+          fi
+          CERT_LINE="$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'Signer #1 certificate SHA-256 digest:')"
+          {
+            echo "MEZANY DEBUG BUILD — NOT VERIFIED AS AN UPDATE FOR AN INSTALLED APP"
+            echo "Commit: $GITHUB_SHA"
+            echo "$PACKAGE_LINE"
+            echo "$CERT_LINE"
+            echo "GitHub runner uses a temporary debug signing key. Fingerprint may change."
+            echo "Do not uninstall the existing app or attempt a forced update."
+          } > "$RUNNER_TEMP/mezany-debug-signing.txt"
+      - name: Upload debug APK with signing warning
         uses: actions/upload-artifact@v4
         with:
-          name: Mezany-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: Mezany-debug-NOT-AN-UPDATE
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            ${{ runner.temp }}/mezany-debug-signing.txt
           if-no-files-found: error
           retention-days: 7

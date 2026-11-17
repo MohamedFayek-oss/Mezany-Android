@@ -4,6 +4,18 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// No keystore or password is ever stored in source control.
+// Signed release builds are enabled only when the complete secret set is present.
+val betaKeystorePath = providers.environmentVariable("MEZANY_BETA_KEYSTORE_FILE").orNull
+val betaStorePassword = providers.environmentVariable("MEZANY_BETA_STORE_PASSWORD").orNull
+val betaKeyAlias = providers.environmentVariable("MEZANY_BETA_KEY_ALIAS").orNull
+val betaKeyPassword = providers.environmentVariable("MEZANY_BETA_KEY_PASSWORD").orNull
+val betaSecrets = listOf(betaKeystorePath, betaStorePassword, betaKeyAlias, betaKeyPassword)
+val betaSigningEnabled = betaSecrets.all { !it.isNullOrBlank() }
+if (betaSecrets.any { !it.isNullOrBlank() } && !betaSigningEnabled) {
+    throw org.gradle.api.GradleException("Incomplete Mezany signing configuration: all four environment variables are required")
+}
+
 android {
     namespace = "com.example.mezany"
     compileSdk = 36
@@ -13,6 +25,23 @@ android {
         targetSdk = 35
         versionCode = 3
         versionName = "0.1.2-dev"
+    }
+    signingConfigs {
+        if (betaSigningEnabled) {
+            create("betaRelease") {
+                storeFile = file(betaKeystorePath!!)
+                storePassword = betaStorePassword!!
+                keyAlias = betaKeyAlias!!
+                keyPassword = betaKeyPassword!!
+            }
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            if (betaSigningEnabled) {
+                signingConfig = signingConfigs.getByName("betaRelease")
+            }
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
