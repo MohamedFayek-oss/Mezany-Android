@@ -79,6 +79,30 @@ jobs:
             echo "GitHub runner uses a temporary debug signing key. Fingerprint may change."
             echo "Do not uninstall the existing app or attempt a forced update."
           } > "$RUNNER_TEMP/mezany-debug-signing.txt"
+      - name: Exercise release signing with throwaway key (NEVER distribute)
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEY="$RUNNER_TEMP/mezany-ci-only.p12"
+          APK="app/build/outputs/apk/release/app-release.apk"
+          # This is an intentionally disposable public test password, NOT a production credential.
+          DUMMY_PASS="MEZANY-CI-DUMMY-ONLY-2026"
+          trap 'rm -f "$KEY" "$APK"' EXIT
+          keytool -genkeypair -noprompt \
+            -keystore "$KEY" -storetype PKCS12 -alias "ci-only" \
+            -storepass "$DUMMY_PASS" -keypass "$DUMMY_PASS" \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -dname "CN=Mezany CI disposable test, OU=Tests, O=CI, C=EG"
+          MEZANY_BETA_KEYSTORE_FILE="$KEY" \
+          MEZANY_BETA_STORE_PASSWORD="$DUMMY_PASS" \
+          MEZANY_BETA_KEY_ALIAS="ci-only" \
+          MEZANY_BETA_KEY_PASSWORD="$DUMMY_PASS" \
+            ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -m1 "name='com.example.mezany'"
+          echo "CI-only release signing path passed. The test key and APK are now destroyed."
+          echo "This DOES NOT establish compatibility with the installed phone's signing key."
+
       - name: Upload debug APK with signing warning
         uses: actions/upload-artifact@v4
         with:
