@@ -13,6 +13,7 @@ import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.lifecycle.Lifecycle
@@ -24,6 +25,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.Period
+import java.time.YearMonth
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.coroutines.coroutineContext
@@ -48,6 +52,28 @@ internal sealed interface HealthUiState {
     data object NeedsPermission : HealthUiState
     data class Ready(val day: HealthDay, val incompletePermissions: Boolean) : HealthUiState
     data class Failed(val detail: String) : HealthUiState
+}
+
+
+/** Sparse daily totals: a missing metric is unknown, not a measured zero. */
+internal data class HealthMonthDay(
+    val date: LocalDate,
+    val steps: Long?,
+    val activeKcal: Double?,
+    val distanceMeters: Double?,
+    val exerciseMinutes: Long?
+) {
+    val hasData: Boolean get() = steps != null || activeKcal != null ||
+        distanceMeters != null || exerciseMinutes != null
+}
+
+internal sealed interface HealthMonthState {
+    data object Loading : HealthMonthState
+    data object Unavailable : HealthMonthState
+    data object UpdateNeeded : HealthMonthState
+    data object NeedsPermission : HealthMonthState
+    data class Ready(val days: List<HealthMonthDay>, val incompletePermissions: Boolean) : HealthMonthState
+    data class Failed(val detail: String) : HealthMonthState
 }
 
 internal object HealthReader {
@@ -105,6 +131,57 @@ internal object HealthReader {
             HealthUiState.Failed(e.message ?: "تعذر قراءة بيانات النشاط")
         }
     }
+
+    /** Group by local calendar day (not 24-hour intervals) to handle daylight saving time. */
+    suspend fun loadMonth(context: Context, month: YearMonth): HealthMonthState {
+        return try {
+            when (HealthConnectClient.getSdkStatus(context)) {
+                HealthConnectClient.SDK_UNAVAILABLE -> return HealthMonthState.Unavailable
+                HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> return HealthMonthState.UpdateNeeded
+            }
+            val client = HealthConnectClient.getOrCreate(context)
+            val granted = client.permissionController.getGrantedPermissions()
+            if (granted.intersect(requestedPermissions).isEmpty()) {
+                return HealthMonthState.NeedsPermission
+            }
+            val start = month.atDay(1).atStartOfDay()
+            val end = minOf(month.plusMonths(1).atDay(1).atStartOfDay(), LocalDateTime.now())
+            if (!end.isAfter(start)) {
+                return HealthMonthState.Ready(emptyList(), !granted.containsAll(requestedPermissions))
+            }
+            val metrics = mutableSetOf<AggregateMetric<*>>()
+            if (stepsPermission in granted) metrics.add(StepsRecord.COUNT_TOTAL)
+            if (kcalPermission in granted) metrics.add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
+            if (distancePermission in granted) metrics.add(DistanceRecord.DISTANCE_TOTAL)
+            if (exercisePermission in granted) metrics.add(ExerciseSessionRecord.EXERCISE_DURATION_TOTAL)
+            // This is a live read of Health Connect, not a second local activity ledger.
+            // Period buckets use LocalDateTime; Instant is not supported by this API.
+            val buckets = client.aggregateGroupByPeriod(
+                AggregateGroupByPeriodRequest(
+                    metrics = metrics,
+                    timeRangeFilter = TimeRangeFilter.between(start, end),
+                    timeRangeSlicer = Period.ofDays(1)
+                )
+            )
+            val days = buckets.map { bucket ->
+                HealthMonthDay(
+                    date = bucket.startTime.toLocalDate(),
+                    steps = if (stepsPermission in granted) bucket.result[StepsRecord.COUNT_TOTAL] else null,
+                    activeKcal = if (kcalPermission in granted)
+                        bucket.result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories else null,
+                    distanceMeters = if (distancePermission in granted)
+                        bucket.result[DistanceRecord.DISTANCE_TOTAL]?.inMeters else null,
+                    exerciseMinutes = if (exercisePermission in granted)
+                        bucket.result[ExerciseSessionRecord.EXERCISE_DURATION_TOTAL]?.toMinutes() else null
+                )
+            }
+            HealthMonthState.Ready(days, !granted.containsAll(requestedPermissions))
+        } catch (_: SecurityException) {
+            HealthMonthState.NeedsPermission
+        } catch (e: Exception) {
+            HealthMonthState.Failed(e.message ?: "تعذر قراءة التقرير الشهري من Health Connect")
+        }
+    }
 }
 
 internal data class HealthConnection(
@@ -145,6 +222,21 @@ internal fun rememberHealthConnection(day: String): HealthConnection {
     return HealthConnection(status) {
         permissionLauncher.launch(HealthReader.requestedPermissions)
     }
+}
+
+
+/** Screen-scoped refresh: no background permission or database writes. */
+@Composable
+internal fun rememberHealthMonth(month: YearMonth): HealthMonthState {
+    val context = LocalContext.current.applicationContext
+    var state by remember(month) { mutableStateOf<HealthMonthState>(HealthMonthState.Loading) }
+    LaunchedEffect(month) {
+        while (coroutineContext.isActive) {
+            state = withContext(Dispatchers.IO) { HealthReader.loadMonth(context, month) }
+            delay(90_000L)
+        }
+    }
+    return state
 }
 
 @Composable
