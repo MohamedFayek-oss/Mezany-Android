@@ -45,10 +45,10 @@ jobs:
           "$SDK_MANAGER" --install "platforms;android-36" "build-tools;36.0.0"
       - name: Gradle setup and caching
         uses: gradle/actions/setup-gradle@v4
-      - name: Assemble debug APK
+      - name: Unit regression tests and assemble debug APK
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleDebug --stacktrace
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

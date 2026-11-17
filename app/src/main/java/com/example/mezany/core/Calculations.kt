@@ -104,7 +104,7 @@ object BackupCrypto {
     }
 
     fun decrypt(blob: ByteArray, password: CharArray): ByteArray {
-        require(blob.size > header.size + 16 + 12 + 16 && blob.size < 50_000_000) { "bad backup size" }
+        require(blob.size >= header.size + 16 + 12 + 16 && blob.size < 50_000_000) { "bad backup size" }
         require(blob.copyOfRange(0, header.size).contentEquals(header)) { "unsupported backup format" }
         val salt = blob.copyOfRange(header.size, header.size + 16)
         val nonce = blob.copyOfRange(header.size + 16, header.size + 28)
