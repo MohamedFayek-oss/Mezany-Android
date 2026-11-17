@@ -29,6 +29,7 @@ internal fun ActivityScreen(
     val legacy = remember(day, refresh) { db.activities(day) }
     SectionTitle("نشاطي", "خطوات وسعرات وتمارين تُقرأ تلقائيًا من Health Connect")
     HealthConnectionCard(healthState, askPermission)
+    BackgroundSyncCard()
     InfoCard("طريقة حساب الحرق") {
         Text("ميزاني يأخذ سعرات النشاط النشطة من Health Connect. لا يحول عدد الخطوات إلى سعرات مرة ثانية، ولا يضيف حرق السجلات اليدوية القديمة.")
         Hint("سعرات النشاط تختلف عن إجمالي حرق الجسم. إن لم يرسل المصدر سعرات نشاط، ستظهر «لم تصل» بدل تقدير مختلق.")
@@ -57,6 +58,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
     var thigh by rememberSaveable {mutableStateOf("")}
     val measurements=remember(refresh){db.measurements()}
     var comparisonId by rememberSaveable {mutableStateOf<Long?>(null)}
+    var pendingDeleteId by rememberSaveable {mutableStateOf<Long?>(null)}
     SectionTitle("جسمي", "قياسات يدوية وقراءات Health Connect — بدون ادعاء تحديد دهون مناطق الجسم")
     ScaleConnectionCard(scaleState, requestScalePermission)
     InfoCard("سجل قياسات جديدة") {
@@ -100,7 +102,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                 Text("${m.date}: ${number(m.weight)} كجم",modifier=Modifier.weight(1f))
                 if(newest?.id!=m.id)TextButton(onClick={comparisonId=m.id}){Text("قارن")}
-                TextButton(onClick={db.deleteMeasurement(m.id);bump()}){Text("حذف")}
+                TextButton(onClick={pendingDeleteId=m.id}){Text("حذف")}
             }
         }
         val old=measurements.firstOrNull{it.id==comparisonId}
@@ -119,6 +121,25 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
             if(old.hips!=null&&newest.hips!=null)Text("الأرداف: ${number(newest.hips-old.hips)} سم")
             Hint("اختلاف المحيط لا يثبت مقدار الدهون المفقودة في المنطقة. 3D بالصور محفوظ كمرحلة متقدمة، غير منفذ هنا.")
         }
+    }
+    // Body measurements have no immediate undo; require confirmation before destructive deletion.
+    val selectedForDeletion=measurements.firstOrNull { it.id==pendingDeleteId }
+    if (selectedForDeletion!=null) {
+        AlertDialog(
+            onDismissRequest={pendingDeleteId=null},
+            title={Text("تأكيد حذف القياس")},
+            text={Text("هل تريد حذف جلسة القياس بتاريخ ${selectedForDeletion.date}؟ لن تُحذف قياسات أخرى، ولا يمكن التراجع عن هذا الحذف من الشاشة.")},
+            confirmButton={
+                TextButton(onClick={
+                    db.deleteMeasurement(selectedForDeletion.id)
+                    pendingDeleteId=null
+                    comparisonId=null
+                    bump()
+                    notify("تم حذف جلسة القياس")
+                }) {Text("حذف القياس",color=MaterialTheme.colorScheme.error)}
+            },
+            dismissButton={TextButton(onClick={pendingDeleteId=null}){Text("إلغاء")}}
+        )
     }
 }
 
@@ -148,6 +169,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
 internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)->Unit) {
     var month by rememberSaveable {mutableStateOf(YearMonth.now().toString())}
     val ym=runCatching{YearMonth.parse(month)}.getOrElse{YearMonth.now()}
+    val watchMonth = rememberHealthMonth(month)
     val meals=remember(month,refresh){db.allMealsForMonth(ym)}
     val acts=remember(month,refresh){db.monthActivities(ym)}
     val complete=remember(month,refresh){db.completeDates(ym)}
@@ -158,7 +180,6 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
     val monthFinished=ym.isBefore(YearMonth.now())
     val suggestion = when {
         complete.size<7 -> "تسجيل الطعام المكتمل قليل؛ الأفضل تحسين اكتمال البيانات قبل تعديل السعرات."
-        acts.isEmpty()-> "نشاط قليل مسجل. راجع انتظام المشي، وفكر في نشاط مناسب لقدرتك."
         else -> "راجع اتجاه الوزن والقياسات مع انتظام النشاط قبل تغيير أي هدف."
     }
     SectionTitle("تقاريري", "تقرير محلي — بدون إشعارات أو AI سحابي")
@@ -173,7 +194,7 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
         Text("متوسط الأكل في الأيام المكتملة: ${average?.let{number(it,0)+" سعرة"}?:"غير متاح — لا توجد أيام مكتملة بوجبات"}")
         if(complete.size<7)Hint("جودة البيانات محدودة: عدد الأيام المكتملة أقل من 7، ولا ينبغي الجزم بمتوسط شهري فعلي.")
         Text("أرشيف الأنشطة اليدوية القديمة: ${acts.size} جلسة | ${acts.sumOf{it.minutes}} دقيقة")
-        Hint("أرشيف الحرق التقديري: ${number(acts.sumOf{it.extraKcal},0)} سعرة — لا يُضاف إلى حرق الساعة. إجماليات Health Connect الشهرية لم تُدمج في هذه النسخة بعد.")
+        Hint("أرشيف الحرق التقديري: ${number(acts.sumOf{it.extraKcal},0)} سعرة — لا يُضاف إلى حرق الساعة أو مجاميع Health Connect.")
         if(weights.map{it.date}.distinct().size>=2){
             val first=weights.first();val last=weights.last()
             Text("تغير الوزن بين ${first.date} و${last.date}: ${number(last.weight-first.weight)} كجم")
@@ -183,6 +204,29 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
             Hint("توجد قراءات وزن متعددة في نفس اليوم؛ لا يمكن اعتبار فرقها تغيرًا شهريًا. سجّل قياسًا في تاريخ مختلف للمقارنة.")
         } else Hint("القياسات غير كافية لمقارنة الوزن في هذا الشهر.")
         Hint("لا نحسب الأيام غير المكتملة كأنها صفر طعام. ولا نستنتج كمية الدهون الموضعية من تغيّر المحيط.")
+    }
+    InfoCard("نشاط الساعة — Health Connect") {
+        when (val snapshot = watchMonth) {
+            HealthMonthUiState.Loading -> Text("جاري حساب نشاط الشهر من Health Connect...")
+            HealthMonthUiState.Unavailable -> Text("Health Connect غير متاح؛ لن نعرض أرقامًا تقديرية.")
+            HealthMonthUiState.NeedsPermission -> Text("اسمح لميزاني بقراءة النشاط من شاشة نشاطي لعرض التقرير.")
+            HealthMonthUiState.OutOfRange -> Text("هذا الشهر خارج نافذة قراءة البيانات المتاحة حاليًا. لا نعتبر الأيام غير المتاحة صفر نشاط.")
+            is HealthMonthUiState.Failed -> Text("تعذرت قراءة نشاط الشهر: " + snapshot.detail)
+            is HealthMonthUiState.Ready -> {
+                val data = snapshot.summary
+                Text("الفترة المقروءة: " + data.from + " إلى " + data.through)
+                Text("أيام بها بيانات نشاط: " + data.daysWithRecords)
+                Text("الخطوات: " + (data.steps?.toString() ?: "لم تصل"))
+                Text("المسافة: " + (data.distanceMeters?.let { number(it / 1000.0, 2) + " كم" } ?: "لم تصل"))
+                Text("سعرات النشاط: " + (data.activeKcal?.let { number(it, 0) + " سعرة" } ?: "لم تصل"))
+                Text("مدة التمارين: " + (data.exerciseMinutes?.let { "$it دقيقة" } ?: "لم تصل"))
+                if (data.from != ym.atDay(1) || data.through != ym.atEndOfMonth()) {
+                    Hint("هذه أرقام الفترة المتاحة فقط، وليست بالضرورة مجموع الشهر كاملًا.")
+                }
+                if (snapshot.incompletePermissions) Hint("الأذونات جزئية؛ بعض المقاييس قد لا تظهر.")
+                Hint("المجاميع مأخوذة من Health Connect؛ لا نضيف سعرات الأرشيف اليدوي أو سعرات مشتقة من الخطوات.")
+            }
+        }
     }
     InfoCard("مراجعة الخطة — عند فتح التقرير أو طلبك") {
         Text(suggestion)

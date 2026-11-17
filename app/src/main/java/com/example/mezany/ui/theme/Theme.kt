@@ -1,57 +1,66 @@
 package com.example.mezany.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+private val MezanyLightColors = lightColorScheme(
+    primary = BrandGreen,
     onPrimary = Color.White,
+    primaryContainer = BrandGreenContainer,
+    onPrimaryContainer = BrandInk,
+    secondary = Color(0xFF4E7063),
     onSecondary = Color.White,
+    secondaryContainer = Color(0xFFDDEBE1),
+    tertiary = BrandAmber,
     onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    background = BrandBackground,
+    onBackground = BrandInk,
+    surface = BrandSurface,
+    onSurface = BrandInk,
+    surfaceVariant = BrandSurfaceTint,
+    onSurfaceVariant = Color(0xFF485E54),
+    outline = Color(0xFF82998E),
+    outlineVariant = Color(0xFFC9D9CF),
+    error = Color(0xFFB3261E),
+    onError = Color.White
 )
 
+private val MezanyDarkColors = darkColorScheme(
+    primary = BrandGreenDark,
+    onPrimary = Color(0xFF073E2E),
+    primaryContainer = BrandGreenContainerDark,
+    onPrimaryContainer = Color(0xFFCEF6E1),
+    secondary = Color(0xFFB4D9C7),
+    onSecondary = Color(0xFF173A2A),
+    secondaryContainer = Color(0xFF2D5344),
+    tertiary = BrandAmberNight,
+    onTertiary = Color(0xFF412C0A),
+    background = BrandBackgroundNight,
+    onBackground = BrandInkNight,
+    surface = BrandSurfaceNight,
+    onSurface = BrandInkNight,
+    surfaceVariant = BrandSurfaceTintNight,
+    onSurfaceVariant = Color(0xFFC4D8CC),
+    outline = Color(0xFF8AA79A),
+    outlineVariant = Color(0xFF3F5D4B),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005)
+)
+
+/** System light/dark mode is honored, but Android wallpaper dynamic colors are deliberately
+ * not used: Mezany branding should not change unpredictably between devices.
+ */
 @Composable
 fun MezanyTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) MezanyDarkColors else MezanyLightColors,
         typography = Typography,
         content = content
     )

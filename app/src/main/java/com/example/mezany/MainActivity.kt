@@ -13,11 +13,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.mezany.ui.theme.MezanyTheme
 import androidx.compose.ui.platform.LocalLayoutDirection
 import com.example.mezany.core.WatchBurnMath
 import java.time.LocalDate
@@ -39,6 +45,7 @@ private fun MezanyApp() {
     val context = LocalContext.current
     val db = remember { AppDatabase(context) }
     var screen by rememberSaveable { mutableStateOf("home") }
+    var moreMenuOpen by rememberSaveable { mutableStateOf(false) }
     val screenStateHolder = rememberSaveableStateHolder()
     var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -46,30 +53,84 @@ private fun MezanyApp() {
     val scale = rememberScaleConnection()
     val bump:()->Unit = {refresh++}
     val notify:(String)->Unit = { msg-> Toast.makeText(context,msg,Toast.LENGTH_LONG).show() }
-    val colors = lightColorScheme(primary=Color(0xff287566), secondary=Color(0xff5c766a),background=Color(0xfff8faf6),surface=Color.White)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        MaterialTheme(colorScheme=colors) {
+        MezanyTheme() {
             Scaffold(
                 topBar={
                     Surface(modifier=Modifier.statusBarsPadding(),color=MaterialTheme.colorScheme.surface,tonalElevation=3.dp) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Text("ميزاني",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
-                            TextButton(onClick={screen="help"}) {Text("المساعدة")}
-                            TextButton(onClick={screen="settings"}) {Text("الإعدادات")}
+                        Row(
+                            modifier=Modifier.fillMaxWidth().heightIn(min=56.dp).padding(horizontal=12.dp),
+                            verticalAlignment=Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                painter=painterResource(R.drawable.ic_launcher_foreground),
+                                contentDescription=null,
+                                tint=Color.Unspecified,
+                                modifier=Modifier.size(42.dp)
+                            )
+                            Spacer(Modifier.width(2.dp))
+                            Text(
+                                "ميزاني",
+                                style=MaterialTheme.typography.titleLarge,
+                                fontWeight=FontWeight.Bold,
+                                maxLines=1,
+                                modifier=Modifier.weight(1f)
+                            )
+                            Box {
+                                TextButton(onClick={moreMenuOpen=true}) { Text("المزيد") }
+                                DropdownMenu(
+                                    expanded=moreMenuOpen,
+                                    onDismissRequest={moreMenuOpen=false}
+                                ) {
+                                    DropdownMenuItem(
+                                        text={Text("الإعدادات والخصوصية")},
+                                        onClick={moreMenuOpen=false;screen="settings"}
+                                    )
+                                    DropdownMenuItem(
+                                        text={Text("المساعدة")},
+                                        onClick={moreMenuOpen=false;screen="help"}
+                                    )
+                                }
+                            }
                         }
                     }
                 },
                 bottomBar={
-                    NavigationBar {
-                        val tabs=listOf(Triple("home","🏠","يومي"),Triple("food","🍽️","أكلي"),Triple("activity","🚶","نشاطي"),Triple("body","📏","جسمي"),Triple("reports","📊","تقاريري"))
-                        tabs.forEach { (id,emoji,label)->
-                            NavigationBarItem(selected=screen==id,onClick={screen=id},icon={Text(emoji)},label={Text(label,maxLines=1)})
+                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                        val tabs=listOf(
+                            Triple("home",R.drawable.ic_nav_today,"يومي"),
+                            Triple("food",R.drawable.ic_nav_food,"أكلي"),
+                            Triple("activity",R.drawable.ic_nav_activity,"نشاطي"),
+                            Triple("body",R.drawable.ic_nav_body,"جسمي"),
+                            Triple("reports",R.drawable.ic_nav_reports,"تقاريري")
+                        )
+                        tabs.forEach { (id,drawable,label)->
+                            NavigationBarItem(
+                                selected=screen==id,
+                                onClick={screen=id},
+                                icon={Icon(painter=painterResource(drawable),contentDescription=null,modifier=Modifier.size(24.dp),tint=MaterialTheme.colorScheme.primary)},
+                                label={Text(label,maxLines=1)},
+                                colors=NavigationBarItemDefaults.colors(
+                                    selectedIconColor=MaterialTheme.colorScheme.primary,
+                                    selectedTextColor=MaterialTheme.colorScheme.primary,
+                                    indicatorColor=MaterialTheme.colorScheme.primaryContainer
+                                )
+                            )
                         }
                     }
                 }
             ) { contentPadding ->
-                screenStateHolder.SaveableStateProvider(screen) {
-                  Column(Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                Box(
+                    modifier=Modifier.fillMaxSize().padding(contentPadding),
+                    contentAlignment=Alignment.TopCenter
+                ) {
+                    screenStateHolder.SaveableStateProvider(screen) {
+                      Column(
+                          Modifier.widthIn(max=680.dp).fillMaxWidth()
+                              .verticalScroll(rememberScrollState())
+                              .padding(horizontal=16.dp,vertical=12.dp),
+                          verticalArrangement=Arrangement.spacedBy(14.dp)
+                      ) {
                     when(screen) {
                         "home" -> HomeScreen(db,day,refresh,health.status,health.askPermission,scale.state,onDate={day=it},onFood={screen="food"},onActivity={screen="activity"},onBody={screen="body"},onReports={screen="reports"})
                         "food" -> FoodScreen(db,day,refresh,bump,notify)
@@ -79,8 +140,9 @@ private fun MezanyApp() {
                         "settings" -> SettingsScreen(db,refresh,bump,notify)
                         else -> HelpScreen(onFood={screen="food"},onActivity={screen="activity"},onBody={screen="body"})
                     }
-                    Spacer(Modifier.height(12.dp))
-                  }
+                        Spacer(Modifier.height(12.dp))
+                      }
+                    }
                 }
             }
         }
@@ -89,12 +151,17 @@ private fun MezanyApp() {
 
 @Composable internal fun SectionTitle(title:String, subtitle:String?=null) {
     Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
-        Text(title,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+        Text(
+            title,
+            style=MaterialTheme.typography.titleLarge,
+            fontWeight=FontWeight.Bold,
+            modifier=Modifier.semantics { heading() }
+        )
         if(subtitle!=null)Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 @Composable internal fun InfoCard(title:String,content:@Composable ColumnScope.()->Unit) {
-    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.4f))) {
+    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f))) {
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
             content()
@@ -133,7 +200,7 @@ private fun MezanyApp() {
     SectionTitle("يومي", "ملخص اليوم — بيانات محلية على الجهاز")
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick={onDate(LocalDate.parse(day).minusDays(1).toString())}) {Text("السابق")}
-        Text(day,modifier=Modifier.weight(1f))
+        Text(day,modifier=Modifier.weight(1f),maxLines=1,textAlign=TextAlign.Center)
         OutlinedButton(onClick={onDate(LocalDate.parse(day).plusDays(1).toString())}) {Text("التالي")}
     }
     InfoCard("السعرات والحرق") {
@@ -157,12 +224,19 @@ private fun MezanyApp() {
     }
     HealthConnectionCard(healthState,askPermission)
     InfoCard("رحلة جسمي") {
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-            LabeledNumber("آخر وزن",if (showScaleWeight) "${number(scaleWeight!!.value)} كجم" else manualMeasurement?.let {"${number(it.weight)} كجم"}?:"غير مسجل",
-                if (showScaleWeight) "Health Connect — ${scaleWeight!!.day}" else "من قياساتك اليدوية")
-            LabeledNumber("الهدف",(db.setting("goal_weight")?.let{ "$it كجم" })?:"لم يحدد")
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                LabeledNumber(
+                    "آخر وزن",
+                    if (showScaleWeight) "${number(scaleWeight!!.value)} كجم" else manualMeasurement?.let {"${number(it.weight)} كجم"}?:"غير مسجل",
+                    if (showScaleWeight) "Health Connect — ${scaleWeight!!.day}" else "من قياساتك اليدوية"
+                )
+            }
+            Column(Modifier.weight(1f)) {
+                LabeledNumber("الهدف",(db.setting("goal_weight")?.let{ "$it كجم" })?:"لم يحدد")
+            }
         }
-        OutlinedButton(onClick=onBody){Text("القياسات والتقدم")}
+        OutlinedButton(onClick=onBody,modifier=Modifier.fillMaxWidth()){Text("القياسات والتقدم")}
     }
     TextButton(onClick=onReports){Text("عرض التقرير الشهري والمراجعة")}
 }

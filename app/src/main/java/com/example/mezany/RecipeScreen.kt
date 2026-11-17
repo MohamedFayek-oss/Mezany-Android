@@ -29,7 +29,7 @@ internal fun RecipeScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,no
     val batches=remember(refresh){db.batches()}
     // Load the full local catalogue once so selection does not depend on a SQL LIKE search.
     // This also gives a discoverable list when the user does not know the exact food name.
-    val availableFoods=remember(refresh){db.foods("")}
+    val availableFoods=remember(refresh){db.foods("",limit=2000)}
     val matchingFoods=remember(availableFoods,foodSearch) { availableFoods.filter { foodNameMatches(it.name,foodSearch) } }
     var ingredientMenuOpen by remember {mutableStateOf(false)}
 

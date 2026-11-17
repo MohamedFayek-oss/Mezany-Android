@@ -74,15 +74,27 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                     }
                 }
                 if(undo!=null) {
-                    OutlinedButton(onClick={db.restoreMeal(undo!!);undo=null;bump()}){Text("تراجع عن آخر حذف أو تعديل")}
+                    OutlinedButton(onClick={
+                        try {
+                            db.restoreMeal(undo!!)
+                            undo=null
+                            bump()
+                            notify("تم التراجع بنجاح")
+                        } catch (e: Exception) {
+                            notify(e.message ?: "تعذر التراجع؛ راجع الكمية المتبقية من الحلة")
+                        }
+                    }){Text("تراجع عن آخر حذف أو تعديل")}
                 }
             }
         }
         "add" -> {
             InfoCard(if(editingId==null)"إضافة وجبة — مسودة" else "تعديل الوجبة") {
                 Hint("اختر أكلة من القاعدة أو أدخل بياناتها. لن تُضاف للسجل قبل التأكيد.")
-                OutlinedTextField(value=foodQuery,onValueChange={foodQuery=it},label={Text("بحث في الأطعمة")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-                if(foodQuery.isNotBlank()) {
+                val originalBatchMeal=currentMeals.firstOrNull{it.id==editingId && it.batchId!=null}
+                OutlinedTextField(value=foodQuery,onValueChange={foodQuery=it},
+                    label={Text("بحث في الأطعمة")},modifier=Modifier.fillMaxWidth(),
+                    singleLine=true,enabled=originalBatchMeal==null)
+                if(foodQuery.isNotBlank() && originalBatchMeal==null) {
                     val results=remember(foodQuery,refresh){db.foods(foodQuery).take(6)}
                     for(food in results) {
                         TextButton(onClick={
@@ -91,7 +103,6 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                         }){Text("${food.name} — ${number(food.kcal100,0)} سعرة/100جم")}
                     }
                 }
-                val originalBatchMeal=currentMeals.firstOrNull{it.id==editingId && it.batchId!=null}
                 if(originalBatchMeal!=null)Hint("هذه حصة من حلة محفوظة: يمكنك تغيير وزن الحصة فقط دون تغيير المكونات أو السعرات لكل 100 جم.")
                 OutlinedTextField(value=name,onValueChange={name=it;review=false},label={Text("اسم الأكلة")},modifier=Modifier.fillMaxWidth(),readOnly=originalBatchMeal!=null)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -122,10 +133,10 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                     Button(enabled=nutrients!=null&&(!duplicate||duplicateAllowed),modifier=Modifier.fillMaxWidth(),onClick={
                         try {
                             val original=currentMeals.firstOrNull{it.id==editingId}
-                            if(original!=null) undo=original
                             val batchId=original?.batchId
                             // For a saved pan serving, keep its nutrition snapshot: do not silently detach from the batch.
                             db.saveMeal(day,mealGroup,name,g!!,actualCalories!!,actualProtein!!,source,batchId=batchId,id=editingId)
+                            if(original!=null) undo=original
                             notify("تم حفظ الوجبة");bump();editingId=null;name="";grams="100";kcal100="";protein100="";review=false;duplicateAllowed=false;tab="diary"
                         } catch(e:Exception){notify(e.message?:"تعذر الحفظ")}
                     }) {Text(if(editingId==null)"تأكيد وإضافة لليوم" else "حفظ التعديل")}
