@@ -148,6 +148,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
 internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)->Unit) {
     var month by rememberSaveable {mutableStateOf(YearMonth.now().toString())}
     val ym=runCatching{YearMonth.parse(month)}.getOrElse{YearMonth.now()}
+    val monthHealth = rememberHealthMonth(ym)
     val meals=remember(month,refresh){db.allMealsForMonth(ym)}
     val acts=remember(month,refresh){db.monthActivities(ym)}
     val complete=remember(month,refresh){db.completeDates(ym)}
@@ -158,7 +159,8 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
     val monthFinished=ym.isBefore(YearMonth.now())
     val suggestion = when {
         complete.size<7 -> "تسجيل الطعام المكتمل قليل؛ الأفضل تحسين اكتمال البيانات قبل تعديل السعرات."
-        acts.isEmpty()-> "نشاط قليل مسجل. راجع انتظام المشي، وفكر في نشاط مناسب لقدرتك."
+        monthHealth is HealthMonthState.Ready && monthHealth.days.none { it.hasData } -> "لم تصل بيانات الساعة لهذا الشهر؛ راجع ربط Health Connect قبل تقييم مستوى النشاط."
+        monthHealth is HealthMonthState.NeedsPermission -> "تحتاج أذونات Health Connect لعرض نشاط الشهر؛ لا نعتمد على أرشيف الإدخال اليدوي لتقييم نشاطك الحالي."
         else -> "راجع اتجاه الوزن والقياسات مع انتظام النشاط قبل تغيير أي هدف."
     }
     SectionTitle("تقاريري", "تقرير محلي — بدون إشعارات أو AI سحابي")
@@ -167,13 +169,49 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
         Text(month,modifier=Modifier.padding(top=12.dp))
         OutlinedButton(onClick={month=ym.plusMonths(1).toString()}){Text("التالي")}
     }
+
+    InfoCard("نشاط الشهر من Health Connect") {
+        when (val health = monthHealth) {
+            HealthMonthState.Loading -> Text("جاري تحميل بيانات النشاط الشهرية...")
+            HealthMonthState.Unavailable -> Text("Health Connect غير متاح على هذا الجهاز.")
+            HealthMonthState.UpdateNeeded -> Text("Health Connect يحتاج تثبيتًا أو تحديثًا.")
+            HealthMonthState.NeedsPermission -> Text("اسمح بقراءة نشاط الساعة من تبويب «نشاطي»، ثم ارجع إلى التقارير.")
+            is HealthMonthState.Failed -> {
+                Text("تعذر تحميل نشاط الشهر: ${health.detail}")
+                Hint("الأشهر القديمة قد تحتاج إذن الوصول إلى بيانات Health Connect التاريخية. لا تُعرض أصفار بديلة عند فشل القراءة.")
+            }
+            is HealthMonthState.Ready -> {
+                val days = health.days.filter { it.hasData }
+                val steps = days.mapNotNull { it.steps }
+                val kcals = days.mapNotNull { it.activeKcal }
+                val distances = days.mapNotNull { it.distanceMeters }
+                val exercise = days.mapNotNull { it.exerciseMinutes }
+                if (days.isEmpty()) Text("لم تصل بيانات نشاط لهذا الشهر حتى الآن.")
+                else {
+                    LabeledNumber("خطوات الشهر", if (steps.isEmpty()) "لم تصل" else "${steps.sum()} خطوة")
+                    Text("أيام وصلت فيها خطوات: ${steps.size}")
+                    Text("سعرات النشاط النشطة: ${if (kcals.isEmpty()) "لم تصل" else number(kcals.sum(), 0) + " سعرة"}")
+                    Text("المسافة: ${if (distances.isEmpty()) "لم تصل" else number(distances.sum() / 1000.0, 2) + " كم"}")
+                    Text("مدة التمارين المسجّلة: ${if (exercise.isEmpty()) "لم تصل" else exercise.sum().toString() + " دقيقة"}")
+                    HorizontalDivider()
+                    Text("آخر أيام وصلت فيها بيانات:")
+                    days.takeLast(7).asReversed().forEach { entry ->
+                        Text("${entry.date}: ${entry.steps?.let { "$it خطوة" } ?: "خطوات لم تصل"} | ${entry.activeKcal?.let { number(it,0) + " سعرة نشاط" } ?: "سعرات لم تصل"}",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (health.incompletePermissions) Hint("بعض الأذونات لم تُمنح؛ الإجماليات المعروضة تخص البيانات المسموح بقراءتها فقط.")
+                Hint("تُقرأ البيانات من Health Connect عند فتح التقارير وكل 90 ثانية أثناء عرضها. القيم الناقصة ليست صفرًا، ولا يُضاف أرشيف الأنشطة اليدوية إلى حرق الساعة.")
+            }
+        }
+    }
     InfoCard(if(monthFinished)"تقرير الشهر المنتهي" else "لوحة الشهر الجاري") {
         LabeledNumber("أيام الطعام المكتملة", "${complete.size}","من ${ym.lengthOfMonth()} يومًا")
         Text("أيام فيها وجبات مسجلة: ${daily.size}")
         Text("متوسط الأكل في الأيام المكتملة: ${average?.let{number(it,0)+" سعرة"}?:"غير متاح — لا توجد أيام مكتملة بوجبات"}")
         if(complete.size<7)Hint("جودة البيانات محدودة: عدد الأيام المكتملة أقل من 7، ولا ينبغي الجزم بمتوسط شهري فعلي.")
         Text("أرشيف الأنشطة اليدوية القديمة: ${acts.size} جلسة | ${acts.sumOf{it.minutes}} دقيقة")
-        Hint("أرشيف الحرق التقديري: ${number(acts.sumOf{it.extraKcal},0)} سعرة — لا يُضاف إلى حرق الساعة. إجماليات Health Connect الشهرية لم تُدمج في هذه النسخة بعد.")
+        Hint("أرشيف الحرق التقديري: ${number(acts.sumOf{it.extraKcal},0)} سعرة — محفوظ للمراجعة فقط ولا يدخل في إجماليات Health Connect.")
         if(weights.map{it.date}.distinct().size>=2){
             val first=weights.first();val last=weights.last()
             Text("تغير الوزن بين ${first.date} و${last.date}: ${number(last.weight-first.weight)} كجم")
