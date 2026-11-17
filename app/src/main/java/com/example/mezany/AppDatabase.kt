@@ -84,8 +84,9 @@ internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationConte
     private fun <T> select(sql: String, args: Array<String> = emptyArray(), parse: (Cursor)->T): List<T> =
         readableDatabase.rawQuery(sql,args).use { c -> buildList {while(c.moveToNext())add(parse(c))} }
 
-    fun foods(query: String = ""): List<Food> = select(
-        "SELECT * FROM foods WHERE name LIKE ? ORDER BY name LIMIT 100", arrayOf("%${query.trim()}%")) {
+    fun foods(query: String = "", limit: Int = 100): List<Food> = select(
+        "SELECT * FROM foods WHERE name LIKE ? ORDER BY name LIMIT ?",
+        arrayOf("%${query.trim()}%", limit.coerceIn(1, 2000).toString())) {
         Food(it.long("id"),it.text("name"),it.double("kcal100"),it.double("protein100"),it.text("source"))
     }
     fun addFood(name:String, kcal:Double, protein:Double,source:String="أدخله المستخدم"):Long {
@@ -108,7 +109,11 @@ internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationConte
             require(kcal100==batch.totalKcal*100.0/batch.cookedGrams && protein100==batch.totalProtein*100.0/batch.cookedGrams){"بيانات الحلة لا يمكن تعديلها إلا من الحلة نفسها"}
         }
         val v=values("date" to date,"meal_group" to group,"food_name" to name.trim(),"grams" to grams,"kcal100" to kcal100,"protein100" to protein100,"kcal" to nutrition.kcal,"protein" to nutrition.protein,"source" to source,"batch_id" to batchId,"created_ms" to System.currentTimeMillis())
-        if(id!=null){writableDatabase.update("meals",v,"id=?",arrayOf(id.toString()));return id}
+        if(id!=null) {
+            val modified=writableDatabase.update("meals",v,"id=?",arrayOf(id.toString()))
+            require(modified==1) {"الوجبة المراد تعديلها لم تعد موجودة؛ حدّث سجل الوجبات أولاً"}
+            return id
+        }
         return writableDatabase.insertOrThrow("meals",null,v)
     }
     fun restoreMeal(old:Meal) {

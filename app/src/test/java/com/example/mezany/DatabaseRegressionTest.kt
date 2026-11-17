@@ -141,6 +141,24 @@ class DatabaseRegressionTest {
         assertTrue(db.foods().isNotEmpty())
     }
 
+    @Test fun editingDeletedMealMustFailRatherThanClaimSuccess() {
+        val id = db.saveMeal(day, "غداء", "اختبار", 150.0, 200.0, 10.0, "يدوي")
+        db.deleteMeal(id)
+        assertThrows(IllegalArgumentException::class.java) {
+            db.saveMeal(day, "غداء", "اختبار", 100.0, 200.0, 10.0, "يدوي", id = id)
+        }
+        assertTrue(db.meals(day).isEmpty())
+    }
+
+    @Test fun recipeCatalogueSearchCanAccessFoodsBeyondFirstHundred() {
+        repeat(110) { index ->
+            db.addFood("مكوّن اختبار ${index.toString().padStart(3, '0')}", 100.0, 5.0)
+        }
+        assertTrue(db.foods("").size <= 100)
+        assertTrue(db.foods("", limit = 2000).size > 100)
+        assertTrue(db.foods("", limit = 2000).any { it.name == "مكوّن اختبار 109" })
+    }
+
     @Test fun batchRejectsExcessServingWithoutChangingDatabase() {
         val batch = testBatch()
         db.serveBatch(batch, 200.0, day, "غداء")

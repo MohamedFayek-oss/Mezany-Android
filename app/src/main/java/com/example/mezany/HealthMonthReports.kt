@@ -64,9 +64,10 @@ internal object HealthMonthReader {
 
             // Conservative recent window; no READ_HEALTH_DATA_HISTORY permission requested.
             val today = LocalDate.now()
-            val first = maxOf(month.atDay(1), today.minusDays(29))
-            val last = minOf(month.atEndOfMonth(), today)
-            if (last.isBefore(first)) return HealthMonthUiState.OutOfRange
+            val window = HealthMonthRange.available(month, today)
+                ?: return HealthMonthUiState.OutOfRange
+            val first = window.from
+            val last = window.through
             val start = first.atStartOfDay()
             val end = if (last == today) LocalDateTime.now() else last.plusDays(1).atStartOfDay()
             if (!end.isAfter(start)) return HealthMonthUiState.OutOfRange
@@ -92,7 +93,12 @@ internal object HealthMonthReader {
                 HealthMonthSummary(
                     from = first,
                     through = last,
-                    daysWithRecords = rows.size,
+                    daysWithRecords = rows.count { row ->
+                        row.result[StepsRecord.COUNT_TOTAL] != null ||
+                        row.result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL] != null ||
+                        row.result[DistanceRecord.DISTANCE_TOTAL] != null ||
+                        row.result[ExerciseSessionRecord.EXERCISE_DURATION_TOTAL] != null
+                    },
                     steps = stepValues.takeIf { it.isNotEmpty() }?.sum(),
                     activeKcal = calorieValues.takeIf { it.isNotEmpty() }?.sum(),
                     distanceMeters = distanceValues.takeIf { it.isNotEmpty() }?.sum(),
