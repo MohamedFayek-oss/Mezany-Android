@@ -46,9 +46,17 @@ jobs:
       - name: Gradle setup and caching
         uses: gradle/actions/setup-gradle@v4
       - name: Unit regression tests and assemble debug APK
+        shell: bash
         run: |
+          set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
+          # Maven repositories occasionally return transient dependency-resolution failures.
+          # One retry with refreshed metadata; tests and compilation still must succeed.
+          if ! ./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest :app:assembleDebug --stacktrace; then
+            echo "::warning::First Gradle attempt failed. Retrying once with refreshed dependency metadata."
+            sleep 15
+            ./gradlew --no-daemon --no-configuration-cache --refresh-dependencies :app:testDebugUnitTest :app:assembleDebug --stacktrace
+          fi
       - name: Verify debug APK and record its temporary signing certificate
         shell: bash
         run: |

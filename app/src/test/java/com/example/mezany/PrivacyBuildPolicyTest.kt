@@ -9,8 +9,7 @@ class PrivacyBuildPolicyTest {
     private val manifest = File("src/main/AndroidManifest.xml").readText()
 
     @Test fun noNetworkPermissionInPrivateOfflineBeta() {
-        assertFalse(Regex("""<uses-permission\\s+android:name="android.permission.INTERNET"\s*/>""")
-            .containsMatchIn(manifest))
+        assertFalse(manifest.contains("android:name=\\\"android.permission.INTERNET\\\""))
     }
     @Test fun androidAutoBackupIsNotSilentlyEnabled() {
         assertTrue(manifest.contains("android:allowBackup=\"false\""))
