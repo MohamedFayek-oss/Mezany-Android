@@ -83,12 +83,24 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                 Hint("اختر أكلة من القاعدة أو أدخل بياناتها. لن تُضاف للسجل قبل التأكيد.")
                 OutlinedTextField(value=foodQuery,onValueChange={foodQuery=it},label={Text("بحث في الأطعمة")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                 if(foodQuery.isNotBlank()) {
-                    val results=remember(foodQuery,refresh){db.foods(foodQuery).take(6)}
+                    val results=remember(foodQuery,refresh){db.foods(foodQuery).take(12)}
+                    if(results.isEmpty()) Hint("لم نجد نتيجة. جرّب جزءًا آخر من الاسم، أو أدخل أكلة جديدة يدويًا.")
                     for(food in results) {
                         TextButton(onClick={
                             name=food.name;kcal100=number(food.kcal100);protein100=number(food.protein100)
-                            source=food.source;foodQuery="";review=false;duplicateAllowed=false
-                        }){Text("${food.name} — ${number(food.kcal100,0)} سعرة/100جم")}
+                            source=food.source;foodQuery=food.name;review=false;duplicateAllowed=false
+                        },modifier=Modifier.fillMaxWidth()) {
+                            Text("${food.name} — ${number(food.kcal100,0)} سعرة/100جم")
+                        }
+                    }
+                    val saved=remember(foodQuery,refresh) {
+                        db.presets().filter { foodNameMatches(it.title,foodQuery) }.take(4)
+                    }
+                    saved.forEach { preset ->
+                        TextButton(onClick={
+                            loadDraft(preset.title,preset.grams,preset.kcal100,preset.protein100,preset.source)
+                            foodQuery=""
+                        }) { Text("وجبة محفوظة: ${preset.title}") }
                     }
                 }
                 val originalBatchMeal=currentMeals.firstOrNull{it.id==editingId && it.batchId!=null}
@@ -158,9 +170,12 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
     var kcal by rememberSaveable{mutableStateOf("")}
     var protein by rememberSaveable{mutableStateOf("")}
     var editingId by rememberSaveable {mutableStateOf<Long?>(null)}
-    InfoCard("قاعدة الطعام المصرية — تقديرات أولية قابلة للتعديل") {
-        OutlinedTextField(value=query,onValueChange={query=it},label={Text("ابحث عن أكلة أو مكون")},modifier=Modifier.fillMaxWidth())
-        remember(refresh,query){db.foods(query)}.forEach{f->
+    InfoCard("قاعدة الطعام المصرية — بحث فوري بدون إنترنت") {
+        Hint("${remember(refresh){db.foodCount()}} صنف محلي، بالإضافة إلى وجباتك المحفوظة. اكتب جزءًا من الاسم أو مرادفًا.")
+        OutlinedTextField(value=query,onValueChange={query=it},label={Text("ابحث: رز، فرا، محشي، بانيه...")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+        val results = remember(refresh,query){db.foods(query).take(if(query.isBlank())20 else 40)}
+        if(results.isEmpty())Hint("الصنف غير موجود؛ أضفه من النموذج أسفل الصفحة.")
+        results.forEach{f->
             Text("${f.name}: ${number(f.kcal100,0)} سعرة/100 جم | ${number(f.protein100)} جم بروتين")
             Hint(f.source)
             TextButton(onClick={editingId=f.id;name=f.name;kcal=number(f.kcal100);protein=number(f.protein100)}){Text("تصحيح البيانات")}
@@ -177,6 +192,6 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                 editingId=null;name="";kcal="";protein="";bump();notify("تم حفظ بيانات الطعام")
             } catch(e:Exception){notify(e.message?:"خطأ")}
         }){Text("حفظ")}
-        Hint("يمكن إدخال القيم من الملصق الغذائي يدويًا. البيانات المحفوظة في الوجبات السابقة لا تتغير مع تعديل الطعام.")
+        Hint("قيم الأطعمة المبدئية تقريبية لكل 100جم، خصوصًا الأكلات المطبوخة. لا نستخدم قيمة منتج معلب دون ملصقه. الوجبات السابقة لا تتغير عند تصحيح الصنف.")
     }
 }

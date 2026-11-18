@@ -64,6 +64,11 @@ internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationConte
         db.insert("settings", null, ContentValues().apply {put("key","meal_view");put("value","groups")})
     }
 
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        EgyptianFoodCatalog.ensureSeeded(db)
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Do not wipe user data on upgrade. New migrations must be added before schema v2.
         throw UnsupportedOperationException("No migration defined for database version $oldVersion -> $newVersion")
@@ -84,10 +89,19 @@ internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationConte
     private fun <T> select(sql: String, args: Array<String> = emptyArray(), parse: (Cursor)->T): List<T> =
         readableDatabase.rawQuery(sql,args).use { c -> buildList {while(c.moveToNext())add(parse(c))} }
 
-    fun foods(query: String = ""): List<Food> = select(
-        "SELECT * FROM foods WHERE name LIKE ? ORDER BY name LIMIT 100", arrayOf("%${query.trim()}%")) {
-        Food(it.long("id"),it.text("name"),it.double("kcal100"),it.double("protein100"),it.text("source"))
+    fun foods(query: String = ""): List<Food> {
+        val all = select("SELECT * FROM foods ORDER BY name") {
+            Food(it.long("id"),it.text("name"),it.double("kcal100"),it.double("protein100"),it.text("source"))
+        }
+        if(query.isBlank()) return all.take(100)
+        return all.map { food ->
+            food to foodSearchScore(food.name,query,EgyptianFoodCatalog.aliasesFor(food.name))
+        }.filter { it.second < Int.MAX_VALUE }
+            .sortedWith(compareBy<Pair<Food,Int>> { it.second }.thenBy { it.first.name })
+            .take(100).map { it.first }
     }
+
+    fun foodCount(): Int = select("SELECT COUNT(*) AS total FROM foods") { it.int("total") }.first()
     fun addFood(name:String, kcal:Double, protein:Double,source:String="أدخله المستخدم"):Long {
         require(name.isNotBlank() && kcal >= 0 && protein >= 0 && kcal.isFinite() && protein.isFinite())
         return writableDatabase.insertOrThrow("foods",null,values("name" to name.trim(),"kcal100" to kcal,"protein100" to protein,"source" to source))
