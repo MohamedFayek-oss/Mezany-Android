@@ -48,8 +48,7 @@ internal fun ActivityScreen(
     askPermission: () -> Unit
 ) {
     val legacy = remember(day, refresh) { db.activities(day) }
-    SectionTitle("نشاطي", "خطوات وسعرات وتمارين تُقرأ تلقائيًا من Health Connect")
-    HealthConnectionCard(healthState, askPermission)
+    BrandActivityPanel(healthState, askPermission)
     InfoCard("طريقة حساب الحرق") {
         Text("ميزاني يأخذ سعرات النشاط النشطة من Health Connect. لا يحول عدد الخطوات إلى سعرات مرة ثانية، ولا يضيف حرق السجلات اليدوية القديمة.")
         Hint("سعرات النشاط تختلف عن إجمالي حرق الجسم. إن لم يرسل المصدر سعرات نشاط، ستظهر «لم تصل» بدل تقدير مختلق.")
