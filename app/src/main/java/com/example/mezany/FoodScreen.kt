@@ -41,7 +41,7 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
         }
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-        listOf("recipes" to "الحلة الذكية", "catalog" to "قاعدة الأكل", "online" to "منتجات أونلاين", "label" to "صورة الملصق").forEach{(key,text)->
+        listOf("recipes" to "الحلة الذكية", "catalog" to "قاعدة الأكل", "online" to "منتجات أونلاين", "label" to "صورة الملصق", "photo" to "صورة وجبة").forEach{(key,text)->
             FilterChip(selected=tab==key,onClick={tab=key},label={Text(text)})
         }
     }
@@ -164,6 +164,10 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
             }
         }
         "catalog" -> FoodCatalog(db,refresh,bump,notify)
+        "photo" -> MealPhotoAssistant(onSearch={ searchTerm ->
+            foodQuery=searchTerm
+            tab="add"
+        })
         "label" -> NutritionLabelScanner(db,bump,notify,onUse={ product ->
             loadDraft(product.name,100.0,product.kcal100,product.protein100,product.source)
         })
