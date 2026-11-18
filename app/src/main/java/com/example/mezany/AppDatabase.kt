@@ -29,7 +29,10 @@ internal data class ActivityLog(val id: Long, val date: String, val kind: String
 internal data class Measurement(val id: Long, val date: String, val weight: Double, val bodyFat: Double?, val waist: Double?, val navel: Double?, val chest: Double?, val hips: Double?, val arm: Double?, val thigh: Double?)
 internal data class PlanDecision(val id: Long, val month: String, val proposal: String, val status: String)
 
-internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "mezany_local.db", null, 1) {
+internal class AppDatabase(
+    ctx: Context,
+    databaseName: String = "mezany_local.db"
+) : SQLiteOpenHelper(ctx.applicationContext, databaseName, null, 1) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE foods (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, kcal100 REAL NOT NULL, protein100 REAL NOT NULL, source TEXT NOT NULL)")
         db.execSQL("CREATE TABLE meals (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, meal_group TEXT NOT NULL, food_name TEXT NOT NULL, grams REAL NOT NULL, kcal100 REAL NOT NULL, protein100 REAL NOT NULL, kcal REAL NOT NULL, protein REAL NOT NULL, source TEXT NOT NULL, batch_id INTEGER, created_ms INTEGER NOT NULL)")

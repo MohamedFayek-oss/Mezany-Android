@@ -16,16 +16,17 @@ import java.time.YearMonth
 class DatabaseIntegrationTest {
     private lateinit var context:Context
     private lateinit var db:AppDatabase
+    private val testDbName="mezany_qa_instrumentation.db"
     private val today="2026-11-18"
     @Before fun setup() {
         context=ApplicationProvider.getApplicationContext()
-        context.deleteDatabase("mezany_local.db")
-        db=AppDatabase(context)
+        context.deleteDatabase(testDbName)
+        db=AppDatabase(context,testDbName)
         db.writableDatabase
     }
     @After fun cleanup() {
         db.close()
-        context.deleteDatabase("mezany_local.db")
+        context.deleteDatabase(testDbName)
     }
     private inline fun mustReject(block:()->Unit) {
         try {block();fail("Expected rejection")}
@@ -44,7 +45,7 @@ class DatabaseIntegrationTest {
         assertEquals("fr",languageCode(db.setting("ui_language")))
         val backup=db.exportJson()
         db.close()
-        db=AppDatabase(context)
+        db=AppDatabase(context,testDbName)
         assertEquals("fr",db.setting("ui_language"))
         db.setSetting("ui_language","en")
         db.restoreJson(backup)
@@ -57,7 +58,7 @@ class DatabaseIntegrationTest {
         assertTrue(db.foods("بشا").any{it.name.contains("بشاميل")})
         val before=db.foodCount()
         db.close()
-        db=AppDatabase(context)
+        db=AppDatabase(context,testDbName)
         assertEquals(before,db.foodCount())
     }
     @Test fun foodEditsAndUserEntriesSurviveReopenWithoutDuplicateSeed() {
@@ -65,7 +66,7 @@ class DatabaseIntegrationTest {
         db.updateFood(old.id,"عيش بلدي خاص",278.0,9.2)
         db.addFood("أكل البيت",150.0,10.0)
         db.close()
-        db=AppDatabase(context)
+        db=AppDatabase(context,testDbName)
         assertEquals(278.0,db.foods("عيش بلدي خاص").first().kcal100,1e-8)
         assertEquals("user",foodEvidence(db.foods("عيش بلدي خاص").first().source).key)
         assertTrue(db.foods("أكل البيت").isNotEmpty())
