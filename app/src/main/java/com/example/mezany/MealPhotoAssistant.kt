@@ -8,6 +8,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,17 +59,22 @@ private suspend fun classifyFoodPhoto(
 }
 
 @Composable
-internal fun MealPhotoAssistant(onSearch:(String)->Unit) {
+internal fun MealPhotoAssistant(
+    db:AppDatabase,
+    onSearch:(String)->Unit,
+    onChoose:(Food,Double)->Unit
+) {
     var uri by remember {mutableStateOf<Uri?>(null)}
     var preview by remember {mutableStateOf<MealPhotoPreview?>(null)}
     var loading by remember {mutableStateOf(false)}
     var error by remember {mutableStateOf<String?>(null)}
     var writtenName by rememberSaveable {mutableStateOf("")}
+    var portionGrams by rememberSaveable {mutableStateOf("")}
     val context=LocalContext.current
     val picker=rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { selected ->
-        if(selected!=null){uri=selected;preview=null;error=null}
+        if(selected!=null){uri=selected;preview=null;error=null;portionGrams=""}
     }
     LaunchedEffect(uri) {
         val value=uri?:return@LaunchedEffect
@@ -108,14 +115,54 @@ internal fun MealPhotoAssistant(onSearch:(String)->Unit) {
             val guesses=result.detectedLabels.mapNotNull {
                 foodSearchFromImageLabel(it.first)
             }.distinct()
-            if(guesses.isEmpty())Hint("لا توجد مطابقة عربية موثوقة مع القاعدة؛ اكتب اسم الأكلة بنفسك.")
-            else {
-                Text("اقتراحات للبحث، وليست سعرات جاهزة:",
+            val suggested=remember(result.detectedLabels) {
+                suggestedFoodsFromPhoto(result.detectedLabels,db::foods)
+            }
+            if(suggested.isEmpty()) {
+                Hint("لا توجد مطابقة محددة من الصورة مع قاعدة الأكل. استخدم البحث اليدوي.")
+            } else {
+                Text("أصناف محتملة من القاعدة — اختر بنفسك:",
                     fontWeight=FontWeight.Bold)
-                guesses.take(6).forEach { query ->
-                    OutlinedButton(onClick={onSearch(query)},
-                        modifier=Modifier.fillMaxWidth()) {
-                        Text("ابحث عن "+query+" في قاعدة أكلي")
+                Hint("الصورة لا تقيس وزن الحصة. لازم تكتب وزن الأكل اللي أكلته أنت؛ " +
+                    "الاقتراحات قد لا تطابق الطبق الفعلي.")
+                OutlinedTextField(
+                    value=portionGrams,
+                    onValueChange={portionGrams=it},
+                    label={Text("وزن الحصة الفعلي بالجرام — مطلوب")},
+                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),
+                    modifier=Modifier.fillMaxWidth(),
+                    singleLine=true
+                )
+                val portion=parseNumber(portionGrams)?.takeIf { it>0.0 && it<=5000.0 }
+                suggested.forEach { food ->
+                    HorizontalDivider()
+                    Text(food.name,fontWeight=FontWeight.SemiBold)
+                    Hint(foodEvidence(food.source).label+
+                        " | "+number(food.kcal100,0)+" سعرة / 100جم")
+                    if(portion!=null) {
+                        val previewNutrients=runCatching {
+                            com.example.mezany.core.FoodMath.portion(
+                                portion,food.kcal100,food.protein100)
+                        }.getOrNull()
+                        if(previewNutrients!=null) {
+                            Hint("لـ "+number(portion,0)+" جم: "+
+                                number(previewNutrients.kcal,0)+" سعرة و"+
+                                number(previewNutrients.protein,1)+" جم بروتين (حسب المصدر)")
+                        }
+                    }
+                    OutlinedButton(enabled=portion!=null,onClick={
+                        onChoose(food,portion!!)
+                    },modifier=Modifier.fillMaxWidth()) {
+                        Text("اختيار "+food.name+" ومراجعة الوجبة")
+                    }
+                }
+                if(guesses.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text("مش لاقي الصنف المناسب؟",fontWeight=FontWeight.SemiBold)
+                    guesses.take(4).forEach { query ->
+                        TextButton(onClick={onSearch(query)}) {
+                            Text("بحث أوسع عن "+query)
+                        }
                     }
                 }
             }

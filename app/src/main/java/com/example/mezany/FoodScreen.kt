@@ -164,10 +164,17 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
             }
         }
         "catalog" -> FoodCatalog(db,refresh,bump,notify)
-        "photo" -> MealPhotoAssistant(onSearch={ searchTerm ->
-            foodQuery=searchTerm
-            tab="add"
-        })
+        "photo" -> MealPhotoAssistant(
+            db=db,
+            onSearch={searchTerm->
+                foodQuery=searchTerm
+                tab="add"
+            },
+            onChoose={food,weight->
+                loadDraft(food.name,weight,food.kcal100,food.protein100,food.source)
+                foodQuery=""
+            }
+        )
         "label" -> NutritionLabelScanner(db,bump,notify,onUse={ product ->
             loadDraft(product.name,100.0,product.kcal100,product.protein100,product.source)
         })

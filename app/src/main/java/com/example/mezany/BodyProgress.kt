@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.TreeMap
 
 /** Health Connect wins over manual data on an overlapping date, not counted twice. */
@@ -47,6 +48,23 @@ internal fun bodyProgressHistory(
     return byDate.map{ProgressPoint(it.key,it.value)}.takeLast(90)
 }
 
+/**
+ * A seven-/thirty-day interval is anchored to the latest RECORDED day, not
+ * today's date. Missing days stay missing; no interpolated measurements.
+ */
+internal fun progressWindow(points:List<ProgressPoint>,days:Int?):List<ProgressPoint> {
+    if(points.isEmpty())return emptyList()
+    val ordered=points.sortedBy{it.date}
+    if(days==null)return ordered
+    require(days>0)
+    val latest=LocalDate.parse(ordered.last().date)
+    val firstDay=latest.minusDays(days.toLong()-1L)
+    return ordered.filter {
+        val date=LocalDate.parse(it.date)
+        !date.isBefore(firstDay) && !date.isAfter(latest)
+    }
+}
+
 @Composable
 internal fun BodyProgressPanel(manual:List<Measurement>,scaleState:ScaleState) {
     val snapshot=(scaleState as? ScaleState.Ready)?.data
@@ -61,9 +79,17 @@ internal fun BodyProgressPanel(manual:List<Measurement>,scaleState:ScaleState) {
         Triple("thigh","الفخذ","سم")
     )
     var selection by rememberSaveable{mutableStateOf("weight")}
+    var window by rememberSaveable{mutableStateOf("30")}
     val metric=metrics.first{it.first==selection}
-    val points=remember(selection,manual,snapshot){
+    val allPoints=remember(selection,manual,snapshot){
         bodyProgressHistory(selection,manual,snapshot)
+    }
+    val points=remember(allPoints,window) {
+        progressWindow(allPoints,when(window){
+            "7"->7
+            "30"->30
+            else->null
+        })
     }
     InfoCard("تطور قياسات جسمي عبر الزمن") {
         Text("اختَر القياس لعرض الأيام المسجلة والفرق بين أول وآخر قراءة.",
@@ -75,6 +101,12 @@ internal fun BodyProgressPanel(manual:List<Measurement>,scaleState:ScaleState) {
                     onClick={selection=item.first},label={Text(item.second)})
             }
         }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            listOf("7" to "7 أيام","30" to "30 يوم","all" to "آخر 90 قراءة").forEach{(id,label)->
+                FilterChip(selected=window==id,onClick={window=id},label={Text(label)})
+            }
+        }
+        Hint("الفترة تنتهي عند تاريخ آخر قياس مسجل؛ الأيام بدون قياسات لا تُحسب كصفر.")
         if(points.isEmpty()) {
             Hint("لسه مفيش قياس متاح. تسجيل الوزن أو المحيط في تاريخين مختلفين هيظهر التغير هنا.")
         } else {
@@ -88,30 +120,39 @@ internal fun BodyProgressPanel(manual:List<Measurement>,scaleState:ScaleState) {
                     (if(difference>0)"+" else "")+number(difference,1)+" "+metric.third,
                     style=MaterialTheme.typography.bodySmall)
                 val tint=MaterialTheme.colorScheme.primary
+                val startDay=LocalDate.parse(points.first().date)
+                val totalDays=ChronoUnit.DAYS.between(
+                    startDay,LocalDate.parse(points.last().date)).coerceAtLeast(1L)
                 Canvas(Modifier.fillMaxWidth().height(160.dp)) {
                     val min=points.minOf{it.value}
                     val max=points.maxOf{it.value}
                     val padding=12.dp.toPx()
                     val span=(max-min).coerceAtLeast(.01)
+                    fun pointOffset(p:ProgressPoint):Offset {
+                        val offsetDays=ChronoUnit.DAYS.between(
+                            startDay,LocalDate.parse(p.date))
+                        val x=padding+(size.width-2*padding)*
+                            (offsetDays.toFloat()/totalDays.toFloat())
+                        val y=size.height-padding-
+                            ((p.value-min)/span*(size.height-2*padding)).toFloat()
+                        return Offset(x,y)
+                    }
                     val path=Path()
                     points.forEachIndexed{i,p->
-                        val x=padding+(size.width-2*padding)*i/(points.size-1)
-                        val y=size.height-padding-
-                            ((p.value-min)/span*(size.height-2*padding)).toFloat()
-                        if(i==0)path.moveTo(x,y) else path.lineTo(x,y)
+                        val point=pointOffset(p)
+                        if(i==0)path.moveTo(point.x,point.y)
+                        else path.lineTo(point.x,point.y)
                     }
                     drawPath(path,tint,style=Stroke(width=2.6.dp.toPx()))
-                    points.forEachIndexed{i,p->
-                        val x=padding+(size.width-2*padding)*i/(points.size-1)
-                        val y=size.height-padding-
-                            ((p.value-min)/span*(size.height-2*padding)).toFloat()
-                        drawCircle(tint,radius=3.dp.toPx(),center=Offset(x,y))
+                    points.forEach{p->
+                        drawCircle(tint,radius=3.dp.toPx(),center=pointOffset(p))
                     }
                 }
                 Hint("عدد الأيام ذات القراءات: "+points.size+
                     ". أي قراءتين في نفس اليوم تُعرض منهما قراءة واحدة، وHealth Connect له الأولوية للوزن.")
-            } else Hint("تحتاج قراءة ثانية في تاريخ مختلف لإظهار اتجاه زمني.")
+            } else Hint("الفترة المختارة فيها قراءة واحدة فقط؛ وسّع المدة للمقارنة بين يومين مختلفين.")
         }
+        Hint("المحور الأفقي يعرض المسافة الفعلية بين تواريخ القياسات، بدون اختراع قراءات للأيام الناقصة.")
         Hint("الرسم يعرض تغيّر الوزن أو المحيط أو نسبة الدهون الكلية. لا يحدد نوع التغير في منطقة بعينها، ولا يدّعي قياس دهون البطن أو عضلاتها.")
     }
 }

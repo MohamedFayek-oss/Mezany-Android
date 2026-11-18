@@ -107,6 +107,23 @@ class DatabaseIntegrationTest {
         catch (_:IllegalArgumentException) {}
         assertEquals(before,db.meals(today).size)
     }
+    @Test fun photoCandidatesPrepareExplicitPortionWithoutAutoLogging() {
+        val suggestions=suggestedFoodsFromPhoto(
+            listOf("Rice" to .90f,"Food" to .99f),db::foods)
+        assertTrue(suggestions.any{it.name.contains("رز")})
+        assertTrue(db.meals(today).isEmpty())
+        val chosen=suggestions.first()
+        val grams=175.0
+        val expected=com.example.mezany.core.FoodMath.portion(
+            grams,chosen.kcal100,chosen.protein100)
+        val id=db.saveMeal(today,"غداء",chosen.name,grams,
+            chosen.kcal100,chosen.protein100,chosen.source)
+        val saved=db.meals(today).first{it.id==id}
+        assertEquals(expected.kcal,saved.kcal,1e-8)
+        assertEquals(expected.protein,saved.protein,1e-8)
+        assertEquals(1,db.meals(today).size)
+    }
+
     @Test fun healthCacheNeverCreatesExtraManualMealsOrActivity() {
         val before=db.meals(today).size
         assertTrue(db.activities(today).isEmpty())
