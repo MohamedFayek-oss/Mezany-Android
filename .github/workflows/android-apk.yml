@@ -127,7 +127,7 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest --stacktrace
+          script: chmod +x ./gradlew && ./gradlew --no-daemon :app:connectedDebugAndroidTest --stacktrace
       - name: Upload Android test reports
         if: always()
         uses: actions/upload-artifact@v4
