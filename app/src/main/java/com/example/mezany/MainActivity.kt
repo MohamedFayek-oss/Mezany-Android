@@ -36,7 +36,17 @@ class MainActivity : ComponentActivity() {
 }
 
 internal fun number(value: Double, digits: Int = 1): String = String.format(Locale.US, "%.${digits}f",value)
-internal fun parseNumber(text: String):Double? = text.trim().replace('٫','.').replace('،','.').replace(',','.').toDoubleOrNull()?.takeIf{it.isFinite()}
+internal fun parseNumber(text: String):Double? {
+    val normalized=text.trim().map { char ->
+        when(char) {
+            in '٠'..'٩' -> ('0'.code+char.code-'٠'.code).toChar()
+            in '۰'..'۹' -> ('0'.code+char.code-'۰'.code).toChar()
+            '٫','،',',' -> '.'
+            else -> char
+        }
+    }.joinToString("")
+    return normalized.toDoubleOrNull()?.takeIf{it.isFinite()}
+}
 
 @Composable
 private fun MezanyApp() {

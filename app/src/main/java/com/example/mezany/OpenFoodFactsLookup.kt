@@ -130,6 +130,9 @@ internal fun OnlineFoodSearch(
         OutlinedTextField(value=query,onValueChange={query=it;error=null},
             label={Text("اسم المنتج أو رقم الباركود")},
             modifier=Modifier.fillMaxWidth(),singleLine=true)
+        BarcodePhotoScan(onDetected={ barcode ->
+            query=barcode;error=null;searched=false;results=emptyList()
+        })
         Button(enabled=!loading && query.trim().length>=2,
             modifier=Modifier.fillMaxWidth(),onClick={
                 val term=query.trim()
