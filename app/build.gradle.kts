@@ -12,8 +12,8 @@ android {
         minSdk = 28
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 14
-        versionName = "0.11.0-qa-barcode-beta"
+        versionCode = 15
+        versionName = "0.12.0-camera-beta"
     }
     buildFeatures { compose = true }
     compileOptions {

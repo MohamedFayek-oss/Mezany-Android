@@ -369,12 +369,26 @@ private val privacyUiTranslations=mapOf(
     "يطلب ميزاني إذن قراءة الخطوات، والمسافة، وسعرات النشاط، ومدة جلسات التمرين من Health Connect، لعرض نشاطك وحساباتك داخل التطبيق تلقائيًا." to arrayOf("Mezany asks to read steps, distance, active calories and exercise duration from Health Connect to show your activity.", "Mezany chiede di leggere passi, distanza, calorie e durata allenamenti da Health Connect.", "Mezany demande l’accès aux pas, à la distance, aux calories actives et aux séances.", "Mezany solicita pasos, distancia, calorías activas y duración de ejercicio de Health Connect."),
     "Windows 10 على جهاز التطوير يحتاج مراجعة تحديثات الأمان قبل استخدام مفاتيح إنتاج أو نشر عام." to arrayOf("Review development machine security before using production signing keys or public releases.", "Verifica la sicurezza del PC di sviluppo prima delle chiavi di produzione.", "Vérifiez la sécurité du PC de développement avant une publication.", "Revisa la seguridad del equipo antes de usar claves de producción.")
 )
+private val cameraUiTranslations=mapOf(
+    "تصوير الوجبة بالكاميرا" to arrayOf(
+        "Take a meal photo", "Fotografa il pasto", "Photographier le repas", "Fotografiar la comida"),
+    "تصوير الملصق الغذائي بالكاميرا" to arrayOf(
+        "Photograph nutrition label", "Fotografa l'etichetta nutrizionale", "Photographier l'étiquette nutritionnelle", "Fotografiar la etiqueta nutricional"),
+    "تصوير الباركود بالكاميرا" to arrayOf(
+        "Photograph barcode", "Fotografa il codice a barre", "Photographier le code-barres", "Fotografiar el código de barras"),
+    "تصوير الجسم أمامي بالكاميرا" to arrayOf(
+        "Take front-view body photo", "Fotografa il corpo davanti", "Photographier le corps de face", "Fotografiar el cuerpo de frente"),
+    "تصوير الجسم جانبي بالكاميرا" to arrayOf(
+        "Take side-view body photo", "Fotografa il corpo di lato", "Photographier le corps de profil", "Fotografiar el cuerpo de perfil"),
+    "تصوير الجسم خلفي بالكاميرا" to arrayOf(
+        "Take back-view body photo", "Fotografa il corpo da dietro", "Photographier le corps de dos", "Fotografiar el cuerpo por detrás")
+)
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
-    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text])?.let{return it[idx]}
+    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
     val prefixes=listOf(
         "مصدر القيمة: " to arrayOf("Source: ","Fonte: ","Source : ","Fuente: "),

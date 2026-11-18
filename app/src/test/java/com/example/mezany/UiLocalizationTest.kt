@@ -22,6 +22,23 @@ class UiLocalizationTest {
             assertNotEquals("يومي",translateUi("يومي",code))
         }
     }
+    @Test fun cameraActionsTranslateAcrossAllSupportedLanguages() {
+        val actions=listOf(
+            "تصوير الوجبة بالكاميرا",
+            "تصوير الملصق الغذائي بالكاميرا",
+            "تصوير الباركود بالكاميرا",
+            "تصوير الجسم أمامي بالكاميرا",
+            "تصوير الجسم جانبي بالكاميرا",
+            "تصوير الجسم خلفي بالكاميرا"
+        )
+        for (code in listOf("en","it","fr","es")) {
+            for (action in actions) {
+                val translated=translateUi(action,code)
+                assertNotEquals("Missing camera translation for $code: $action",action,translated)
+                assertTrue(translated.isNotBlank())
+            }
+        }
+    }
     @Test fun fallbackKeepsUntranslatedOrUserTextExactly() {
         val personValue="الطعام الذي سجلته اليوم: 250"
         assertEquals(personValue,translateUi(personValue,"fr"))
