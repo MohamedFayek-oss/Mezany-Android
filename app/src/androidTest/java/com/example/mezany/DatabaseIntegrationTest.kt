@@ -31,6 +31,14 @@ class DatabaseIntegrationTest {
         try {block();fail("Expected rejection")}
         catch (_:IllegalArgumentException) {}
     }
+    @Test fun multilingualFoodSearchRetainsLocalNutrition() {
+        val rice=db.foods("rice").first{it.name=="ارز ابيض مطبوخ"}
+        assertEquals(130.0,rice.kcal100,1e-6)
+        assertTrue(db.foods("pollo").any{it.name.contains("فراخ")})
+        assertTrue(db.foods("fromage").any{it.name.contains("جبنة")})
+        assertTrue(db.foods("lentejas").any{it.name.contains("عدس")})
+        assertTrue(db.meals(today).isEmpty())
+    }
     @Test fun freshInstallSeedsEgyptianFoodAndSearchesAliases() {
         assertTrue(db.foodCount()>=180)
         assertTrue(db.foods("طعميه").any{it.name.contains("فلافل")})

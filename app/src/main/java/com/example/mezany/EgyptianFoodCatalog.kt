@@ -30,7 +30,8 @@ internal object EgyptianFoodCatalog {
     }
 
     fun aliasesFor(name:String): List<String> =
-        aliasesByName[normalizedFoodName(name)] ?: emptyList()
+        aliasesByName[normalizedFoodName(name)].orEmpty() +
+            InternationalFoodAliases.forFood(name)
 
     /** Called from SQLiteOpenHelper.onOpen, once per starter-catalog revision.
      * Safe to run after upgrades and for already-installed apps.
