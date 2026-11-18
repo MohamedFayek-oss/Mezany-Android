@@ -83,7 +83,7 @@ private fun MezanyApp() {
                             NavigationBarItem(
                                 selected=screen==id,
                                 onClick={screen=id},
-                                icon={ Icon(painter=painterResource(iconId),contentDescription=label,modifier=Modifier.size(24.dp)) },
+                                icon={ Icon(painter=painterResource(iconId),contentDescription=label,modifier=Modifier.size(24.dp),tint=Color.Unspecified) },
                                 label={Text(label,maxLines=1)},
                                 colors=NavigationBarItemDefaults.colors(
                                     selectedIconColor=MaterialTheme.colorScheme.primary,
