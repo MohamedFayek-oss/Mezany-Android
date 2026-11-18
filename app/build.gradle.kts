@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.mezany"
         minSdk = 28
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.5.0-ai-products-beta"
+        versionCode = 9
+        versionName = "0.6.0-vision-label-beta"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -34,6 +34,7 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("com.google.mlkit:pose-detection-accurate:18.0.0-beta5")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
