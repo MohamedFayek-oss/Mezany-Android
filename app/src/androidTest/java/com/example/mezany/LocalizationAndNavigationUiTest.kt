@@ -19,12 +19,16 @@ class LocalizationAndNavigationUiTest {
 
     @Before fun defaultToArabic() {
         val context=ApplicationProvider.getApplicationContext<android.content.Context>()
-        AppDatabase(context).use{it.setSetting("ui_language","ar")}
+        val db=AppDatabase(context)
+        try {db.setSetting("ui_language","ar")}
+        finally {db.close()}
     }
 
     @After fun restoreArabic() {
         val context=ApplicationProvider.getApplicationContext<android.content.Context>()
-        AppDatabase(context).use{it.setSetting("ui_language","ar")}
+        val db=AppDatabase(context)
+        try {db.setSetting("ui_language","ar")}
+        finally {db.close()}
     }
 
     @Test fun liveLanguageSwitchAndMainScreens() {

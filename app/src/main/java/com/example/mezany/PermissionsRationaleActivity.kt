@@ -17,9 +17,10 @@ import androidx.compose.ui.unit.dp
 class PermissionsRationaleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val uiLanguage=AppDatabase(applicationContext).use {
-            languageCode(it.setting("ui_language"))
-        }
+        val store=AppDatabase(applicationContext)
+        val uiLanguage=try {
+            languageCode(store.setting("ui_language"))
+        } finally {store.close()}
         setContent {
             CompositionLocalProvider(
                 LocalMezanyLanguage provides uiLanguage,
