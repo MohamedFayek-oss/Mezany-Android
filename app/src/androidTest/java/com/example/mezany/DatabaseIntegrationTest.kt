@@ -1,0 +1,119 @@
+package com.example.mezany
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.time.YearMonth
+
+/** Real Android SQLite, not mocked JVM SQLite. Every test uses its own clean DB. */
+@RunWith(AndroidJUnit4::class)
+class DatabaseIntegrationTest {
+    private lateinit var context:Context
+    private lateinit var db:AppDatabase
+    private val today="2026-11-18"
+    @Before fun setup() {
+        context=ApplicationProvider.getApplicationContext()
+        context.deleteDatabase("mezany_local.db")
+        db=AppDatabase(context)
+        db.writableDatabase
+    }
+    @After fun cleanup() {
+        db.close()
+        context.deleteDatabase("mezany_local.db")
+    }
+    private inline fun mustReject(block:()->Unit) {
+        try {block();fail("Expected rejection")}
+        catch (_:IllegalArgumentException) {}
+    }
+    @Test fun freshInstallSeedsEgyptianFoodAndSearchesAliases() {
+        assertTrue(db.foodCount()>=180)
+        assertTrue(db.foods("طعميه").any{it.name.contains("فلافل")})
+        assertTrue(db.foods("بشا").any{it.name.contains("بشاميل")})
+        val before=db.foodCount()
+        db.close()
+        db=AppDatabase(context)
+        assertEquals(before,db.foodCount())
+    }
+    @Test fun foodEditsAndUserEntriesSurviveReopenWithoutDuplicateSeed() {
+        val old=db.foods("عيش بلدي").first()
+        db.updateFood(old.id,"عيش بلدي خاص",278.0,9.2)
+        db.addFood("أكل البيت",150.0,10.0)
+        db.close()
+        db=AppDatabase(context)
+        assertEquals(278.0,db.foods("عيش بلدي خاص").first().kcal100,1e-8)
+        assertEquals("user",foodEvidence(db.foods("عيش بلدي خاص").first().source).key)
+        assertTrue(db.foods("أكل البيت").isNotEmpty())
+    }
+    @Test fun mealAddEditDeleteRestoreAndDuplicateWarnings() {
+        val id=db.saveMeal(today,"غداء","تجربة",100.0,130.0,2.7,"مدخل يدوي")
+        assertEquals(130.0,db.meals(today).single().kcal,1e-8)
+        assertTrue(db.possibleRecentDuplicate(today,"تجربة"))
+        val original=db.meals(today).single()
+        db.saveMeal(today,"غداء","تجربة",50.0,130.0,2.7,"مدخل يدوي",id=id)
+        assertEquals(65.0,db.meals(today).single().kcal,1e-8)
+        db.deleteMeal(id)
+        assertTrue(db.meals(today).isEmpty())
+        db.restoreMeal(original)
+        assertEquals(130.0,db.meals(today).single().kcal,1e-8)
+        mustReject{db.saveMeal(today,"غداء","خطأ",-10.0,130.0,2.7,"مدخل يدوي")}
+    }
+    @Test fun smartPanTwoServingsNeverExceedBatch() {
+        val recipeId=db.addRecipe("حلة اختبار",listOf(
+            RecipeItem(0,0,"رز",100.0,130.0,2.7)))
+        val recipe=db.recipes().first{it.id==recipeId}
+        db.addBatch(recipe,200.0,false)
+        val batch=db.batches().single()
+        val m1=db.serveBatch(batch,100.0,today,"غداء")
+        val m2=db.serveBatch(batch,100.0,today,"عشاء")
+        assertEquals(65.0,db.meals(today).first{it.id==m1}.kcal,1e-7)
+        assertEquals(65.0,db.meals(today).first{it.id==m2}.kcal,1e-7)
+        assertEquals(0.0,db.remainingBatchGrams(batch),1e-7)
+        mustReject{db.serveBatch(batch,1.0,today,"تخاطيف")}
+        assertEquals(2,db.meals(today).size)
+    }
+    @Test fun presetsMeasurementTrendsAndIncompleteDayPolicy() {
+        val mealId=db.saveMeal(today,"فطار","فول",100.0,110.0,7.0,"مدخل يدوي")
+        val p=db.savePreset(db.meals(today).first{it.id==mealId})
+        assertEquals(1,db.presets().size)
+        db.deletePreset(p)
+        assertTrue(db.presets().isEmpty())
+        db.addMeasurement(Measurement(0,"2026-11-17",82.5,27.9,95.0,99.0,null,null,null,null))
+        db.addMeasurement(Measurement(0,today,82.0,27.5,94.0,98.0,null,null,null,null))
+        assertEquals(2,db.measurementsForMonth(YearMonth.of(2026,11)).size)
+        assertFalse(db.isComplete(today))
+        db.setComplete(today,true)
+        assertTrue(db.isComplete(today))
+        mustReject{db.addMeasurement(Measurement(0,today,80.0,110.0,null,null,null,null,null,null))}
+    }
+    @Test fun backupRestoreIsAtomicAndPreservesRecipeMealAndSettings() {
+        db.setSetting("goal_weight","72")
+        db.addFood("صنف مخصص",166.0,10.0)
+        db.saveMeal(today,"فطار","صنف مخصص",70.0,166.0,10.0,"مدخل يدوي")
+        val snapshot=db.exportJson()
+        val before=db.meals(today).size
+        db.saveMeal(today,"غداء","وجبة هتحذف",100.0,100.0,1.0,"مدخل يدوي")
+        db.restoreJson(JSONObject(snapshot.toString()))
+        assertEquals(before,db.meals(today).size)
+        assertEquals("72",db.setting("goal_weight"))
+        assertTrue(db.foods("صنف مخصص").isNotEmpty())
+        val invalid=JSONObject(snapshot.toString()).put("schema",999)
+        try {db.restoreJson(invalid);fail("Bad backup restored")}
+        catch (_:IllegalArgumentException) {}
+        assertEquals(before,db.meals(today).size)
+    }
+    @Test fun healthCacheNeverCreatesExtraManualMealsOrActivity() {
+        val before=db.meals(today).size
+        assertTrue(db.activities(today).isEmpty())
+        // Health Connect is external, but internal manual log remains untouched.
+        val state=HealthDay(5500L,240.0,3100.0,45L,java.time.LocalTime.NOON)
+        HealthSnapshotCache.saveActivity(context,java.time.LocalDate.now().toString(),state)
+        assertEquals(before,db.meals(today).size)
+        assertTrue(db.activities(today).isEmpty())
+    }
+}
