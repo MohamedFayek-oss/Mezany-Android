@@ -84,6 +84,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
     BodyModel3D(scaleState,measurements.firstOrNull(),photoShoulderScale)
     BodyPhotoPoseAi(onApplyShoulderScale={photoShoulderScale=it})
     ScaleConnectionCard(scaleState, requestScalePermission)
+    BodyProgressPanel(measurements,scaleState)
     InfoCard("سجل قياسات جديدة") {
         OutlinedTextField(value=date,onValueChange={date=it},label={Text("التاريخ YYYY-MM-DD")},modifier=Modifier.fillMaxWidth())
         OutlinedTextField(value=weight,onValueChange={weight=it},label={Text("الوزن / كجم — مطلوب")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
