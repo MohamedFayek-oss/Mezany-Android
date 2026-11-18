@@ -17,8 +17,15 @@ import androidx.compose.ui.unit.dp
 class PermissionsRationaleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val uiLanguage=AppDatabase(applicationContext).use {
+            languageCode(it.setting("ui_language"))
+        }
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            CompositionLocalProvider(
+                LocalMezanyLanguage provides uiLanguage,
+                LocalLayoutDirection provides if(uiLanguage=="ar")
+                    LayoutDirection.Rtl else LayoutDirection.Ltr
+            ) {
                 MaterialTheme {
                     Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
