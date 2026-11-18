@@ -81,6 +81,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
     var comparisonId by rememberSaveable {mutableStateOf<Long?>(null)}
     SectionTitle("جسمي", "مجسم تفاعلي مع قياساتك الحقيقية")
     BodyModel3D(scaleState,measurements.firstOrNull())
+    BodyPhotoPoseAi()
     ScaleConnectionCard(scaleState, requestScalePermission)
     InfoCard("سجل قياسات جديدة") {
         OutlinedTextField(value=date,onValueChange={date=it},label={Text("التاريخ YYYY-MM-DD")},modifier=Modifier.fillMaxWidth())
