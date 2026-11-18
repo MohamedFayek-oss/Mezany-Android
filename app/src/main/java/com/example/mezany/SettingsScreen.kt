@@ -107,7 +107,16 @@ internal fun SettingsScreen(
             Text("محتويات النسخة: $pendingDescription")
             Text("راجع جيدًا: العملية ستستبدل بيانات التطبيق الحالية ولا تدمجها.",color=MaterialTheme.colorScheme.error)
             Button(onClick={
-                try {db.restoreJson(pendingRestore!!);pendingRestore=null;restorePassword="";bump();notify("تم استرجاع النسخة بنجاح")}
+                try {
+                    db.restoreJson(pendingRestore!!)
+                    pendingRestore=null
+                    restorePassword=""
+                    goal=db.setting("goal_weight")?:"70"
+                    bmr=db.setting("bmr")?:""
+                    onLanguageChange(languageCode(db.setting("ui_language")))
+                    bump()
+                    notify("تم استرجاع النسخة بنجاح")
+                }
                 catch(e:Exception){notify("فشل الاسترجاع وتُركت قاعدة البيانات دون تغيير: ${e.message}")}
             },colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.error)){Text("أؤكد استبدال البيانات الحالية")}
             OutlinedButton(onClick={pendingRestore=null}){Text("إلغاء الاسترجاع")}
