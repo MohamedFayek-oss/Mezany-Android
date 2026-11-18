@@ -137,7 +137,6 @@ internal fun BodyPhotoPoseAi(onApplyShoulderScale:(Float?)->Unit) {
     LaunchedEffect(photoUri) {
         val uri=photoUri ?: return@LaunchedEffect
         loading=true
-        preview=null
         error=null
         try {
             val view=capturedView
