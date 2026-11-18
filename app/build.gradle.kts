@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.mezany"
         minSdk = 28
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.6.0-vision-label-beta"
+        versionCode = 10
+        versionName = "0.7.0-multiview-sources-beta"
     }
     buildFeatures { compose = true }
     compileOptions {
