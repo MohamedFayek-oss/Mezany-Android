@@ -1,5 +1,10 @@
 name: Mezany - Build Debug APK
 
+# Superseded beta commits should not occupy several parallel emulators.
+concurrency:
+  group: mezany-qa-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
