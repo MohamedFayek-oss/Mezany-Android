@@ -68,7 +68,7 @@ jobs:
       - name: Run local unit tests and assemble APK
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
       - name: Sign debug APK with original Mezany key
         shell: bash
         run: |
@@ -105,9 +105,13 @@ jobs:
           retention-days: 7
 
   android-instrumented-qa:
-    name: Android emulator database & app smoke QA
+    name: Android API ${{ matrix.api-level }} database, UI & app QA
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [28, 35]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -130,7 +134,7 @@ jobs:
       - name: Run real Android instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
           profile: pixel_5
@@ -141,7 +145,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-instrumentation-report
+          name: android-instrumentation-report-api-${{ matrix.api-level }}
           path: |
             app/build/reports/androidTests/connected
             app/build/outputs/androidTest-results/connected
