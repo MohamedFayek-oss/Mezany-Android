@@ -51,48 +51,26 @@ private fun MezanyApp() {
     val bump:()->Unit = {refresh++}
     val notify:(String)->Unit = { msg-> Toast.makeText(context,msg,Toast.LENGTH_LONG).show() }
     val colors = lightColorScheme(
-        primary=Color(0xff126A5E), onPrimary=Color.White,
-        primaryContainer=Color(0xffD9F1E8), onPrimaryContainer=Color(0xff17463D),
-        secondary=Color(0xff9D6329), secondaryContainer=Color(0xffFFF0D7),
-        background=Color(0xffF6F9F7), surface=Color.White,
-        surfaceVariant=Color(0xffEDF4F0), onSurface=Color(0xff1B332E),
-        onSurfaceVariant=Color(0xff526D64), outline=Color(0xffC5DAD0)
+        primary=Color(0xff0E5A44), onPrimary=Color.White,
+        primaryContainer=Color(0xffD9F3E6), onPrimaryContainer=Color(0xff123C30),
+        secondary=Color(0xff2E8B6B), secondaryContainer=Color(0xffF7E9CD),
+        tertiary=Color(0xffB07B2E), background=Color(0xffFBF9F2),
+        surface=Color.White,surfaceVariant=Color(0xffEAF5EE),
+        onSurface=Color(0xff183E33),
+        onSurfaceVariant=Color(0xff596C61), outline=Color(0xffDFE6D9)
     )
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         MaterialTheme(colorScheme=colors) {
             Scaffold(
                 topBar={
-                    Surface(
-                        modifier=Modifier.statusBarsPadding(),
-                        color=MaterialTheme.colorScheme.surface,
-                        shadowElevation=2.dp
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=9.dp),
-                            verticalAlignment=Alignment.CenterVertically
-                        ) {
-                            Image(
-                                painter=painterResource(R.drawable.mezany_mark),
-                                contentDescription=null,
-                                modifier=Modifier.size(36.dp)
-                            )
-                            Spacer(Modifier.width(9.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("ميزاني",style=MaterialTheme.typography.titleLarge,
-                                    color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
-                                Text("متابعة صحتك ببساطة",
-                                    style=MaterialTheme.typography.labelSmall,
-                                    color=MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            TextButton(onClick={screen="help"}) {Text("المساعدة")}
-                            TextButton(onClick={screen="settings"}) {Text("الإعدادات")}
-                        }
+                    Surface(modifier=Modifier.statusBarsPadding(),color=MaterialTheme.colorScheme.primary) {
+                        BrandHeader(screen, onHelp={screen="help"},onSettings={screen="settings"})
                     }
                 },
                 bottomBar={
                     NavigationBar(
                         containerColor=MaterialTheme.colorScheme.surface,
-                        tonalElevation=3.dp
+                        tonalElevation=2.dp
                     ) {
                         val tabs=listOf(
                             Triple("home",R.drawable.nav_home,"يومي"),
@@ -122,7 +100,7 @@ private fun MezanyApp() {
                 screenStateHolder.SaveableStateProvider(screen) {
                   Column(Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
                     when(screen) {
-                        "home" -> HomeScreen(db,day,refresh,health.status,health.askPermission,scale.state,onDate={day=it},onFood={screen="food"},onActivity={screen="activity"},onBody={screen="body"},onReports={screen="reports"})
+                        "home" -> BrandHomeScreen(db,day,refresh,health.status,health.askPermission,scale.state,onDate={day=it},onFood={screen="food"},onActivity={screen="activity"},onBody={screen="body"},onReports={screen="reports"},bump=bump)
                         "food" -> FoodScreen(db,day,refresh,bump,notify)
                         "activity" -> ActivityScreen(db,day,refresh,health.status,health.askPermission)
                         "body" -> BodyScreen(db,refresh,bump,notify,scale.state,scale.requestPermission)
@@ -149,8 +127,8 @@ private fun MezanyApp() {
 @Composable internal fun InfoCard(title:String,content:@Composable ColumnScope.()->Unit) {
     Card(
         modifier=Modifier.fillMaxWidth(),
-        shape=RoundedCornerShape(22.dp),
-        border=BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha=0.65f)),
+        shape=RoundedCornerShape(24.dp),
+        elevation=CardDefaults.cardElevation(defaultElevation=2.dp),
         colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
