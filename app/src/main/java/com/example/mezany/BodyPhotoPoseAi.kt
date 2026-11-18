@@ -145,6 +145,7 @@ internal fun BodyPhotoPoseAi(onApplyShoulderScale:(Float?)->Unit) {
         }catch(e:Exception) {
             error="تعذّر تحليل الصورة على الجهاز: "+(e.localizedMessage?:"اختر صورة أوضح")
         }finally{
+            CameraPhotoCapture.deleteTempUri(context,uri)
             loading=false
             photoUri=null
         }
@@ -164,9 +165,17 @@ internal fun BodyPhotoPoseAi(onApplyShoulderScale:(Float?)->Unit) {
         Button(onClick={
             picker.launch(PickVisualMediaRequest(
                 ActivityResultContracts.PickVisualMedia.ImageOnly))
-        },modifier=Modifier.fillMaxWidth()) {
+        },modifier=Modifier.fillMaxWidth(),enabled=!loading) {
             Text("اختيار صورة $selectedView من المعرض")
         }
+        CameraCaptureButton(
+            label="تصوير الجسم $selectedView بالكاميرا",enabled=!loading,
+            onCaptured={captured->
+                photoUri=captured;capturedView=selectedView;error=null;applied=false
+                onApplyShoulderScale(null)
+            },
+            onError={error=it}
+        )
         if(loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Hint("جاري استخراج نقاط الجسم من الصورة على الموبايل...")

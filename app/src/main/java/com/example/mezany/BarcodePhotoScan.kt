@@ -110,13 +110,18 @@ internal fun BarcodePhotoScan(onDetected:(String)->Unit) {
             }else status="لم نكتشف باركودًا صالحًا في الصورة. يمكنك كتابة الرقم يدويًا."
         }catch(e:Exception){
             status="تعذرت قراءة صورة الباركود. جرّب صورة أوضح."
-        }finally{loading=false;uri=null}
+        }finally{CameraPhotoCapture.deleteTempUri(ctx,photo);loading=false;uri=null}
     }
     OutlinedButton(
         onClick={picker.launch(PickVisualMediaRequest(
             ActivityResultContracts.PickVisualMedia.ImageOnly))},
         enabled=!loading,modifier=Modifier.fillMaxWidth()
     ) {Text("قراءة باركود من صورة")}
+    CameraCaptureButton(
+        label="تصوير الباركود بالكاميرا",enabled=!loading,
+        onCaptured={captured->uri=captured;status=null},
+        onError={status=it}
+    )
     if(loading)LinearProgressIndicator(Modifier.fillMaxWidth())
     status?.let{Hint(it)}
     Hint("قراءة الباركود تتم على الهاتف. لا نرسل الرقم إلى الإنترنت إلا عند الضغط على «ابحث أونلاين».")

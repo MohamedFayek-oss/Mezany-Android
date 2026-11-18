@@ -83,7 +83,7 @@ internal fun NutritionLabelScanner(
             protein=suggestions.protein100?.let{number(it,1)}?:""
         } catch(e:Exception) {
             error="تعذّرت قراءة الملصق: "+(e.localizedMessage?:"جرّب صورة أوضح")
-        } finally {loading=false}
+        } finally {CameraPhotoCapture.deleteTempUri(ctx,uri);loading=false;selected=null}
     }
     InfoCard("قراءة الملصق الغذائي من صورة — على الجهاز") {
         Text("صوّر أو اختار صورة لجدول القيم الغذائية بالإنجليزي، وراجع الأرقام قبل حفظها.",
@@ -91,7 +91,15 @@ internal fun NutritionLabelScanner(
         Button(onClick={
             picker.launch(PickVisualMediaRequest(
                 ActivityResultContracts.PickVisualMedia.ImageOnly))
-        },modifier=Modifier.fillMaxWidth()) {Text("اختيار صورة الملصق من المعرض")}
+        },enabled=!loading,modifier=Modifier.fillMaxWidth()) {Text("اختيار صورة الملصق من المعرض")}
+        CameraCaptureButton(
+            label="تصوير الملصق الغذائي بالكاميرا", enabled=!loading,
+            onCaptured={ captured ->
+                selected=captured;recognized="";error=null;reviewed=false
+                kcal="";protein=""
+            },
+            onError={ error=it }
+        )
         if(loading) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Hint("جاري استخراج النص من الصورة محليًا...")

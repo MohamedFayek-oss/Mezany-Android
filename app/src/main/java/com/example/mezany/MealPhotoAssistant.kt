@@ -83,7 +83,7 @@ internal fun MealPhotoAssistant(
             preview=classifyFoodPhoto(context,value)
         }catch(e:Exception) {
             error="تعذر تحليل صورة الوجبة: "+(e.localizedMessage?:"صورة غير واضحة")
-        }finally{loading=false;uri=null}
+        }finally{CameraPhotoCapture.deleteTempUri(context,value);loading=false;uri=null}
     }
     InfoCard("مساعد الوجبة من صورة — ذكاء اصطناعي محلي") {
         Text("اختار صورة للوجبة. النموذج ممكن يقترح أنواع أكل عامة؛ مش بيقدر وزنها أو سعراتها من الصورة.",
@@ -93,6 +93,11 @@ internal fun MealPhotoAssistant(
             modifier=Modifier.fillMaxWidth(),enabled=!loading) {
             Text("اختيار صورة وجبة من المعرض")
         }
+        CameraCaptureButton(
+            label="تصوير الوجبة بالكاميرا", enabled=!loading,
+            onCaptured={ captured -> uri=captured;preview=null;error=null;portionGrams="" },
+            onError={ error=it }
+        )
         if(loading){
             LinearProgressIndicator(Modifier.fillMaxWidth())
             Hint("جاري تحليل الصورة على الموبايل...")
