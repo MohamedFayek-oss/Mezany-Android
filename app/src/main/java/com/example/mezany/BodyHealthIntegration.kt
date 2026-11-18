@@ -179,7 +179,11 @@ internal fun rememberScaleConnection(): ScaleConnection {
     LaunchedEffect(epoch, active) {
         if (!active) return@LaunchedEffect
         while (coroutineContext.isActive) {
-            state = withContext(Dispatchers.IO) { ScaleReader.load(context) }
+            val updated = withContext(Dispatchers.IO) { ScaleReader.load(context) }
+            state = updated
+            if (updated is ScaleState.Ready) withContext(Dispatchers.IO) {
+                HealthSnapshotCache.saveScale(context, updated.data)
+            }
             delay(90_000L)
         }
     }

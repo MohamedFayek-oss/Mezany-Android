@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -276,7 +277,13 @@ internal fun BrandHomeScreen(
 }
 
 @Composable
-internal fun BrandActivityPanel(state: HealthUiState, askPermission:()->Unit) {
+internal fun BrandActivityPanel(
+    state: HealthUiState,
+    askPermission:()->Unit,
+    background: BackgroundSyncStatus,
+    requestBackground:()->Unit
+) {
+    val context = LocalContext.current
     var selected by rememberSaveable {mutableStateOf("connection")}
     SectionTitle("نشاطي","نشاطك متزامن تلقائيًا عبر Health Connect")
     Surface(shape=RoundedCornerShape(28.dp),color=Color.White,shadowElevation=2.dp) {
@@ -362,6 +369,24 @@ internal fun BrandActivityPanel(state: HealthUiState, askPermission:()->Unit) {
                     }
                 }
                 Hint("يُقرأ نشاط الساعة من Health Connect؛ ميزاني لا يتصل بالساعة مباشرة.")
+                HorizontalDivider()
+                Text("المزامنة في الخلفية",style=MaterialTheme.typography.titleSmall,
+                    fontWeight=FontWeight.Bold,color=Forest)
+                when(background) {
+                    BackgroundSyncStatus.CHECKING -> Hint("جاري فحص إمكانية التحديث في الخلفية...")
+                    BackgroundSyncStatus.UNSUPPORTED -> Hint("هذا الجهاز أو إصدار Health Connect لا يدعم إذن الخلفية. التحديث عند فتح ميزاني مستمر.")
+                    BackgroundSyncStatus.PERMISSION_REQUIRED -> {
+                        Hint("اختياري: اسمح لميزاني بقراءة Health Connect في الخلفية. لن نجمع حرق السعرات مرتين.")
+                        OutlinedButton(onClick=requestBackground,modifier=Modifier.fillMaxWidth()) {
+                            Text("السماح بالمزامنة في الخلفية")
+                        }
+                    }
+                    BackgroundSyncStatus.ENABLED -> {
+                        Text("✓ تحديث الخلفية مفعّل",color=Forest,fontWeight=FontWeight.SemiBold)
+                        Hint("يتحقق النظام دوريًا، لكن قد يؤخر التحديث لتوفير البطارية؛ ليس تتبعًا لحظيًا.")
+                    }
+                }
+                Hint(HealthSnapshotCache.summary(context))
             } else {
                 when(state) {
                     is HealthUiState.Ready -> {

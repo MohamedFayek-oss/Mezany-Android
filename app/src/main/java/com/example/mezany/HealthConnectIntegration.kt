@@ -109,7 +109,9 @@ internal object HealthReader {
 
 internal data class HealthConnection(
     val status: HealthUiState,
-    val askPermission: () -> Unit
+    val askPermission: () -> Unit,
+    val background: BackgroundSyncStatus,
+    val requestBackgroundPermission: () -> Unit
 )
 
 @Composable
@@ -121,9 +123,16 @@ internal fun rememberHealthConnection(day: String): HealthConnection {
     }
     var epoch by remember { mutableIntStateOf(0) }
     var status by remember(day) { mutableStateOf<HealthUiState>(HealthUiState.Loading) }
+    var background by remember { mutableStateOf(BackgroundSyncStatus.CHECKING) }
     val permissionLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract()
     ) { epoch++ }
+
+    LaunchedEffect(epoch,active) {
+        if (active) background = withContext(Dispatchers.IO) {
+            HealthBackgroundSync.reconcile(context)
+        }
+    }
 
     // Refresh on return from CardoO/Health Connect and every 90 seconds while app is visible.
     // Not a background sync: Health Connect background access is a separate opt-in capability.
@@ -138,13 +147,24 @@ internal fun rememberHealthConnection(day: String): HealthConnection {
     LaunchedEffect(day, epoch, active) {
         if (!active) return@LaunchedEffect
         while (coroutineContext.isActive) {
-            status = withContext(Dispatchers.IO) { HealthReader.load(context, day) }
+            val updated = withContext(Dispatchers.IO) { HealthReader.load(context, day) }
+            status = updated
+            if (updated is HealthUiState.Ready) withContext(Dispatchers.IO) {
+                HealthSnapshotCache.saveActivity(context,day,updated.day)
+            }
             delay(90_000L)
         }
     }
-    return HealthConnection(status) {
-        permissionLauncher.launch(HealthReader.requestedPermissions)
-    }
+    return HealthConnection(
+        status = status,
+        askPermission = { permissionLauncher.launch(HealthReader.requestedPermissions) },
+        background = background,
+        requestBackgroundPermission = {
+            if (background == BackgroundSyncStatus.PERMISSION_REQUIRED) {
+                permissionLauncher.launch(setOf(HealthBackgroundSync.permission))
+            }
+        }
+    )
 }
 
 @Composable
