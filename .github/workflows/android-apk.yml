@@ -45,10 +45,42 @@ jobs:
           "$SDK_MANAGER" --install "platforms;android-36" "build-tools;36.0.0"
       - name: Gradle setup and caching
         uses: gradle/actions/setup-gradle@v4
+      - name: Restore original Mezany debug signing key
+        shell: bash
+        env:
+          MEZANY_DEBUG_KEYSTORE_B64: ${{ secrets.MEZANY_DEBUG_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${MEZANY_DEBUG_KEYSTORE_B64:-}" ]]; then
+            echo "::error::Missing MEZANY_DEBUG_KEYSTORE_B64 repository secret"
+            exit 1
+          fi
+          install -d -m 700 "$HOME/.android"
+          umask 077
+          printf '%s' "$MEZANY_DEBUG_KEYSTORE_B64" | base64 --decode > "$HOME/.android/debug.keystore"
+          EXPECTED_SHA="f64d1d72eeabfefe6f6e72a0239048ccd0e380fc9a7b74eee7862fcf258cba1d"
+          ACTUAL_SHA="$(keytool -exportcert -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android | sha256sum | awk '{print $1}')"
+          if [[ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Keystore certificate does not match the installed Mezany app"
+            exit 1
+          fi
+          echo "Original Mezany debug signing key verified."
       - name: Assemble debug APK
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleDebug --stacktrace
+      - name: Verify debug APK signing certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          EXPECTED_SHA="f64d1d72eeabfefe6f6e72a0239048ccd0e380fc9a7b74eee7862fcf258cba1d"
+          ACTUAL_SHA="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | awk -F ': ' '/^Signer #1 certificate SHA-256 digest: / {print $2; exit}')"
+          if [[ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Built APK certificate does not match the installed Mezany app"
+            exit 1
+          fi
+          echo "Built APK signature verified: matches the existing installation."
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
