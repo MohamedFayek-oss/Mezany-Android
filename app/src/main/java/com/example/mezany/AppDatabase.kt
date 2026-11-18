@@ -93,12 +93,15 @@ internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationConte
         val all = select("SELECT * FROM foods ORDER BY name") {
             Food(it.long("id"),it.text("name"),it.double("kcal100"),it.double("protein100"),it.text("source"))
         }
-        if(query.isBlank()) return all.take(100)
+        if(query.isBlank())return all
         return all.map { food ->
             food to foodSearchScore(food.name,query,EgyptianFoodCatalog.aliasesFor(food.name))
-        }.filter { it.second < Int.MAX_VALUE }
-            .sortedWith(compareBy<Pair<Food,Int>> { it.second }.thenBy { it.first.name })
-            .take(100).map { it.first }
+        }.filter{it.second<Int.MAX_VALUE}
+            .sortedWith(
+                compareBy<Pair<Food,Int>> { it.second }
+                    .thenBy { foodEvidence(it.first.source).priority }
+                    .thenBy { it.first.name }
+            ).map{it.first}
     }
 
     fun foodCount(): Int = select("SELECT COUNT(*) AS total FROM foods") { it.int("total") }.first()

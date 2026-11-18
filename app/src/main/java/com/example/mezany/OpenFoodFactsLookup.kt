@@ -150,7 +150,7 @@ internal fun OnlineFoodSearch(
             HorizontalDivider()
             Text(food.displayName,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
             Text("السعرات: "+number(food.kcal100,0)+" | البروتين: "+
-                number(food.protein100,1)+" لكل 100 جم/مل حسب بيانات المنتج")
+                number(food.protein100,1)+" لكل 100 جرام حسب بيانات Open Food Facts")
             if(food.quantity.isNotBlank())Hint("العبوة: "+food.quantity)
             Hint("الباركود: "+food.barcode+" — المصدر: Open Food Facts")
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {

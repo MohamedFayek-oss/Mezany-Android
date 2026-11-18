@@ -114,6 +114,8 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                 }
                 OutlinedTextField(value=protein100,onValueChange={protein100=it;review=false},label={Text("بروتين / 100جم")},modifier=Modifier.fillMaxWidth(),readOnly=originalBatchMeal!=null,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
                 Hint("مصدر القيمة: $source")
+                Hint("تصنيف البيانات: "+foodEvidence(source).label+" — "+
+                    foodEvidence(source).note)
                 Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                     listOf("فطار","غداء","عشاء","تخاطيف").forEach{g->FilterChip(selected=mealGroup==g,onClick={mealGroup=g},label={Text(g)})}
                 }
@@ -174,6 +176,7 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
 
 @Composable private fun FoodCatalog(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)->Unit) {
     var query by rememberSaveable {mutableStateOf("")}
+    var evidenceFilter by rememberSaveable {mutableStateOf("all")}
     var name by rememberSaveable{mutableStateOf("")}
     var kcal by rememberSaveable{mutableStateOf("")}
     var protein by rememberSaveable{mutableStateOf("")}
@@ -181,14 +184,38 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
     InfoCard("قاعدة الطعام المصرية — بحث فوري بدون إنترنت") {
         Hint("${remember(refresh){db.foodCount()}} صنف محلي، بالإضافة إلى وجباتك المحفوظة. اكتب جزءًا من الاسم أو مرادفًا.")
         OutlinedTextField(value=query,onValueChange={query=it},label={Text("ابحث: رز، فرا، محشي، بانيه...")},modifier=Modifier.fillMaxWidth(),singleLine=true)
-        val results = remember(refresh,query){db.foods(query).take(if(query.isBlank())20 else 40)}
-        if(results.isEmpty())Hint("الصنف غير موجود؛ أضفه من النموذج أسفل الصفحة.")
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            listOf(
+                "all" to "الكل",
+                "label" to "ملصق راجعته",
+                "user" to "إدخال شخصي",
+                "community" to "بيانات مجتمعية",
+                "estimate" to "تقديرات"
+            ).forEach{(key,title)->
+                FilterChip(selected=evidenceFilter==key,
+                    onClick={evidenceFilter=key},label={Text(title)})
+            }
+        }
+        val matches = remember(refresh,query,evidenceFilter) {
+            db.foods(query).filter{evidenceFilter=="all" ||
+                foodEvidence(it.source).key==evidenceFilter}
+        }
+        Hint("نتائج البحث: "+matches.size+" صنف. ترتيب المتشابه يبدأ بالأقرب اسمًا ثم الأوضح مصدرًا.")
+        val results=matches.take(if(query.isBlank())20 else 40)
+        if(results.isEmpty())Hint("لا يوجد صنف مطابق لهذا البحث والتصنيف؛ غيّر الفلتر أو أضف صنفًا.")
         results.forEach{f->
-            Text("${f.name}: ${number(f.kcal100,0)} سعرة/100 جم | ${number(f.protein100)} جم بروتين")
-            Hint(f.source)
+            Text(f.name+": "+number(f.kcal100,0)+" سعرة/100 جم | "+
+                number(f.protein100)+" جم بروتين")
+            val evidence=foodEvidence(f.source)
+            Text(evidence.label,style=MaterialTheme.typography.labelMedium,
+                fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+            Hint(evidence.note)
+            Hint("التفاصيل: "+f.source)
             TextButton(onClick={editingId=f.id;name=f.name;kcal=number(f.kcal100);protein=number(f.protein100)}){Text("تصحيح البيانات")}
             HorizontalDivider()
         }
+        if(matches.size>results.size)Hint("عرض أول "+results.size+" نتيجة؛ اكتب جزءًا من الاسم لتضييق البحث.")
     }
     InfoCard(if(editingId==null)"إضافة منتج / أكلة" else "تعديل بيانات الطعام") {
         OutlinedTextField(value=name,onValueChange={name=it},label={Text("الاسم")},modifier=Modifier.fillMaxWidth())
