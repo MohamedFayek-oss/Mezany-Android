@@ -39,6 +39,18 @@ class DatabaseIntegrationTest {
         assertTrue(db.foods("lentejas").any{it.name.contains("عدس")})
         assertTrue(db.meals(today).isEmpty())
     }
+    @Test fun languageChoiceSurvivesAppDatabaseReopenAndBackupRestore() {
+        db.setSetting("ui_language","fr")
+        assertEquals("fr",languageCode(db.setting("ui_language")))
+        val backup=db.exportJson()
+        db.close()
+        db=AppDatabase(context)
+        assertEquals("fr",db.setting("ui_language"))
+        db.setSetting("ui_language","en")
+        db.restoreJson(backup)
+        assertEquals("fr",db.setting("ui_language"))
+    }
+
     @Test fun freshInstallSeedsEgyptianFoodAndSearchesAliases() {
         assertTrue(db.foodCount()>=180)
         assertTrue(db.foods("طعميه").any{it.name.contains("فلافل")})
