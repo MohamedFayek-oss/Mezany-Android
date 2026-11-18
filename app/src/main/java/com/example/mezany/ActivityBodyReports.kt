@@ -1,5 +1,26 @@
 package com.example.mezany
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.aggregate.AggregateMetric
+import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
+import androidx.health.connect.client.time.TimeRangeFilter
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import java.time.LocalTime
+import java.time.Period
+import kotlin.coroutines.coroutineContext
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -184,6 +205,7 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
         } else Hint("القياسات غير كافية لمقارنة الوزن في هذا الشهر.")
         Hint("لا نحسب الأيام غير المكتملة كأنها صفر طعام. ولا نستنتج كمية الدهون الموضعية من تغيّر المحيط.")
     }
+    MonthlyHealthReport(ym)
     InfoCard("مراجعة الخطة — عند فتح التقرير أو طلبك") {
         Text(suggestion)
         Hint("الموافقة هنا تعني حفظ رأيك في الاقتراح، ولا تعدّل أهدافك أو السعرات تلقائيًا.")
@@ -197,5 +219,137 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
     InfoCard("الأهداف والتفسير") {
         Text("الهدف الحالي: ${db.setting("goal_weight")?:"—"} كجم")
         Hint("لا نعدّل هدف السعرات أو تمارينك تلقائيًا. احتياج الطاقة الفعلي يحتاج بيانات كافية، وقيم 1400 و2500 السابقة ليست وصفة صحية تلقائية.")
+    }
+}
+
+
+// Reads live Health Connect aggregates: no local duplication of manual exercise logs.
+private data class MonthlyHealthDay(
+    val date: LocalDate, val steps: Long?, val kcal: Double?, val distance: Double?, val minutes: Long?
+) {
+    val hasData get() = steps != null || kcal != null || distance != null || minutes != null
+}
+
+private sealed interface MonthlyHealthStatus {
+    data object Loading : MonthlyHealthStatus
+    data object PermissionNeeded : MonthlyHealthStatus
+    data class Ready(val days: List<MonthlyHealthDay>, val partialPermission: Boolean, val readAt: LocalTime) : MonthlyHealthStatus
+    data class Failed(val reason: String) : MonthlyHealthStatus
+}
+
+private suspend fun loadMonthlyHealth(context: Context, month: YearMonth): MonthlyHealthStatus {
+    return try {
+        if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
+            return MonthlyHealthStatus.Failed("Health Connect غير متاح أو يحتاج تحديث.")
+        }
+        val client = HealthConnectClient.getOrCreate(context)
+        val granted = client.permissionController.getGrantedPermissions()
+        val stepsAllowed = HealthPermission.getReadPermission(StepsRecord::class) in granted
+        val kcalAllowed = HealthPermission.getReadPermission(ActiveCaloriesBurnedRecord::class) in granted
+        val distanceAllowed = HealthPermission.getReadPermission(DistanceRecord::class) in granted
+        val exerciseAllowed = HealthPermission.getReadPermission(ExerciseSessionRecord::class) in granted
+        if (!stepsAllowed && !kcalAllowed && !distanceAllowed && !exerciseAllowed) {
+            return MonthlyHealthStatus.PermissionNeeded
+        }
+        val partial = !stepsAllowed || !kcalAllowed || !distanceAllowed || !exerciseAllowed
+        val start = month.atDay(1).atStartOfDay()
+        val end = minOf(month.plusMonths(1).atDay(1).atStartOfDay(),
+            LocalDate.now().plusDays(1).atStartOfDay())
+        if (!start.isBefore(end)) return MonthlyHealthStatus.Ready(emptyList(), partial, LocalTime.now())
+        val metrics = mutableSetOf<AggregateMetric<*>>()
+        if (stepsAllowed) metrics.add(StepsRecord.COUNT_TOTAL)
+        if (kcalAllowed) metrics.add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
+        if (distanceAllowed) metrics.add(DistanceRecord.DISTANCE_TOTAL)
+        if (exerciseAllowed) metrics.add(ExerciseSessionRecord.EXERCISE_DURATION_TOTAL)
+
+        // Calendar-day buckets account for daylight savings; Health Connect handles priority.
+        val data = client.aggregateGroupByPeriod(
+            AggregateGroupByPeriodRequest(
+                metrics = metrics,
+                timeRangeFilter = TimeRangeFilter.between(start, end),
+                timeRangeSlicer = Period.ofDays(1)
+            )
+        )
+        val days = data.map { bucket ->
+            MonthlyHealthDay(
+                bucket.startTime.toLocalDate(),
+                if (stepsAllowed) bucket.result[StepsRecord.COUNT_TOTAL] else null,
+                if (kcalAllowed) bucket.result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories else null,
+                if (distanceAllowed) bucket.result[DistanceRecord.DISTANCE_TOTAL]?.inMeters else null,
+                if (exerciseAllowed) bucket.result[ExerciseSessionRecord.EXERCISE_DURATION_TOTAL]?.toMinutes() else null
+            )
+        }.filter { it.hasData }.sortedBy { it.date }
+        MonthlyHealthStatus.Ready(days, partial, LocalTime.now())
+    } catch (_: SecurityException) {
+        MonthlyHealthStatus.Failed("قد تحتاج صلاحية قراءة البيانات القديمة من Health Connect لهذا الشهر.")
+    } catch (e: Exception) {
+        MonthlyHealthStatus.Failed(e.message ?: "تعذر قراءة تقرير نشاط الشهر.")
+    }
+}
+
+@Composable
+private fun MonthlyHealthReport(month: YearMonth) {
+    val context = LocalContext.current.applicationContext
+    val owner = LocalLifecycleOwner.current
+    var active by remember(owner) {
+        mutableStateOf(owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+    var refreshEpoch by remember { mutableIntStateOf(0) }
+    var state by remember(month) { mutableStateOf<MonthlyHealthStatus>(MonthlyHealthStatus.Loading) }
+    DisposableEffect(owner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) { active = true; refreshEpoch++ }
+            if (event == Lifecycle.Event.ON_STOP) active = false
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(month, active, refreshEpoch) {
+        if (!active) return@LaunchedEffect
+        while (coroutineContext.isActive) {
+            state = withContext(Dispatchers.IO) { loadMonthlyHealth(context, month) }
+            delay(90_000L)
+        }
+    }
+    InfoCard("نشاط الساعة خلال الشهر — Health Connect") {
+        when (val current = state) {
+            MonthlyHealthStatus.Loading -> Text("جاري قراءة نشاط الشهر تلقائيًا...")
+            MonthlyHealthStatus.PermissionNeeded -> Text("اسمح بقراءة نشاط الساعة من شاشة «نشاطي» أولًا.")
+            is MonthlyHealthStatus.Failed -> {
+                Text(current.reason)
+                Hint("لا نعرض أصفارًا وهمية عند تعذر القراءة.")
+            }
+            is MonthlyHealthStatus.Ready -> {
+                val days = current.days
+                if (days.isEmpty()) {
+                    Text("لم تصل بيانات نشاط عن الشهر المختار.")
+                } else {
+                    val steps = days.mapNotNull { it.steps }.takeIf { it.isNotEmpty() }?.sum()
+                    val kcal = days.mapNotNull { it.kcal }.takeIf { it.isNotEmpty() }?.sum()
+                    val meters = days.mapNotNull { it.distance }.takeIf { it.isNotEmpty() }?.sum()
+                    val minutes = days.mapNotNull { it.minutes }.takeIf { it.isNotEmpty() }?.sum()
+                    LabeledNumber("إجمالي الخطوات", steps?.toString() ?: "لم تصل")
+                    Text("سعرات النشاط: " + (kcal?.let { number(it, 0) + " سعرة" } ?: "لم تصل"))
+                    Text("المسافة: " + (meters?.let { number(it / 1000, 2) + " كم" } ?: "لم تصل"))
+                    Text("مدة التمارين: " + (minutes?.let { it.toString() + " دقيقة" } ?: "لم تصل"))
+                    Text("أيام بها بيانات نشاط: " + days.size)
+                    Hint("أحدث 7 أيام لها تسجيلات:")
+                    days.takeLast(7).asReversed().forEach { d ->
+                        Text(d.date.toString() + " | " + (d.steps?.toString() ?: "—") +
+                            " خطوة | " + (d.kcal?.let { number(it, 0) } ?: "—") + " سعرة",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                if (current.partialPermission) {
+                    Hint("بعض بيانات النشاط لم يُسمح بقراءتها بعد؛ استكمل الأذونات من «نشاطي».")
+                }
+                if (month.isBefore(YearMonth.now())) {
+                    Hint("الشهور القديمة قد تتطلب إذن السجل الصحي السابق. الأيام المفقودة ليست أصفارًا مؤكدة.")
+                }
+                Hint("آخر تحديث: " + current.readAt.withNano(0).toString() +
+                    " — بدون جمع أنشطة الإدخال اليدوي القديمة.")
+            }
+        }
+        Hint("يتحدث عند فتح التقرير والعودة إليه وكل 90 ثانية أثناء عرضه. التحديث في الخلفية قيد التطوير.")
     }
 }
