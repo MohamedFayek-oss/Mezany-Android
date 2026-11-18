@@ -5,6 +5,9 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -14,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -46,24 +50,71 @@ private fun MezanyApp() {
     val scale = rememberScaleConnection()
     val bump:()->Unit = {refresh++}
     val notify:(String)->Unit = { msg-> Toast.makeText(context,msg,Toast.LENGTH_LONG).show() }
-    val colors = lightColorScheme(primary=Color(0xff287566), secondary=Color(0xff5c766a),background=Color(0xfff8faf6),surface=Color.White)
+    val colors = lightColorScheme(
+        primary=Color(0xff126A5E), onPrimary=Color.White,
+        primaryContainer=Color(0xffD9F1E8), onPrimaryContainer=Color(0xff17463D),
+        secondary=Color(0xff9D6329), secondaryContainer=Color(0xffFFF0D7),
+        background=Color(0xffF6F9F7), surface=Color.White,
+        surfaceVariant=Color(0xffEDF4F0), onSurface=Color(0xff1B332E),
+        onSurfaceVariant=Color(0xff526D64), outline=Color(0xffC5DAD0)
+    )
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         MaterialTheme(colorScheme=colors) {
             Scaffold(
                 topBar={
-                    Surface(modifier=Modifier.statusBarsPadding(),color=MaterialTheme.colorScheme.surface,tonalElevation=3.dp) {
-                        Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=7.dp),verticalAlignment=Alignment.CenterVertically) {
-                            Text("ميزاني",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold,modifier=Modifier.weight(1f))
+                    Surface(
+                        modifier=Modifier.statusBarsPadding(),
+                        color=MaterialTheme.colorScheme.surface,
+                        shadowElevation=2.dp
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal=14.dp,vertical=9.dp),
+                            verticalAlignment=Alignment.CenterVertically
+                        ) {
+                            Image(
+                                painter=painterResource(R.drawable.mezany_mark),
+                                contentDescription=null,
+                                modifier=Modifier.size(36.dp)
+                            )
+                            Spacer(Modifier.width(9.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("ميزاني",style=MaterialTheme.typography.titleLarge,
+                                    color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
+                                Text("متابعة صحتك ببساطة",
+                                    style=MaterialTheme.typography.labelSmall,
+                                    color=MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             TextButton(onClick={screen="help"}) {Text("المساعدة")}
                             TextButton(onClick={screen="settings"}) {Text("الإعدادات")}
                         }
                     }
                 },
                 bottomBar={
-                    NavigationBar {
-                        val tabs=listOf(Triple("home","🏠","يومي"),Triple("food","🍽️","أكلي"),Triple("activity","🚶","نشاطي"),Triple("body","📏","جسمي"),Triple("reports","📊","تقاريري"))
-                        tabs.forEach { (id,emoji,label)->
-                            NavigationBarItem(selected=screen==id,onClick={screen=id},icon={Text(emoji)},label={Text(label,maxLines=1)})
+                    NavigationBar(
+                        containerColor=MaterialTheme.colorScheme.surface,
+                        tonalElevation=3.dp
+                    ) {
+                        val tabs=listOf(
+                            Triple("home",R.drawable.nav_home,"يومي"),
+                            Triple("food",R.drawable.nav_food,"أكلي"),
+                            Triple("activity",R.drawable.nav_activity,"نشاطي"),
+                            Triple("body",R.drawable.nav_body,"جسمي"),
+                            Triple("reports",R.drawable.nav_reports,"تقاريري")
+                        )
+                        tabs.forEach { (id,iconId,label)->
+                            NavigationBarItem(
+                                selected=screen==id,
+                                onClick={screen=id},
+                                icon={ Icon(painter=painterResource(iconId),contentDescription=label,modifier=Modifier.size(24.dp)) },
+                                label={Text(label,maxLines=1)},
+                                colors=NavigationBarItemDefaults.colors(
+                                    selectedIconColor=MaterialTheme.colorScheme.primary,
+                                    selectedTextColor=MaterialTheme.colorScheme.primary,
+                                    indicatorColor=MaterialTheme.colorScheme.primaryContainer,
+                                    unselectedIconColor=MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor=MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            )
                         }
                     }
                 }
@@ -88,16 +139,38 @@ private fun MezanyApp() {
 }
 
 @Composable internal fun SectionTitle(title:String, subtitle:String?=null) {
-    Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
-        Text(title,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-        if(subtitle!=null)Text(subtitle,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Text(title,style=MaterialTheme.typography.headlineSmall,
+            color=MaterialTheme.colorScheme.onSurface,fontWeight=FontWeight.Bold)
+        if(subtitle!=null)Text(subtitle,style=MaterialTheme.typography.bodySmall,
+            color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 @Composable internal fun InfoCard(title:String,content:@Composable ColumnScope.()->Unit) {
-    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.4f))) {
-        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            Text(title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+    Card(
+        modifier=Modifier.fillMaxWidth(),
+        shape=RoundedCornerShape(22.dp),
+        border=BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha=0.65f)),
+        colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            Text(title,style=MaterialTheme.typography.titleMedium,
+                color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold)
             content()
+        }
+    }
+}
+@Composable private fun DashboardMetric(
+    label:String,value:String,detail:String,color:Color,modifier:Modifier=Modifier
+) {
+    Surface(modifier=modifier,shape=RoundedCornerShape(17.dp),color=color) {
+        Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Text(label,style=MaterialTheme.typography.labelMedium,
+                color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value,style=MaterialTheme.typography.titleLarge,
+                fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.onSurface)
+            Text(detail,style=MaterialTheme.typography.labelSmall,
+                color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -131,16 +204,39 @@ private fun MezanyApp() {
     val showScaleWeight=scaleWeight!=null &&
         (manualMeasurement==null || scaleWeight.day >= manualMeasurement.date)
     SectionTitle("يومي", "ملخص اليوم — بيانات محلية على الجهاز")
+    Surface(
+        modifier=Modifier.fillMaxWidth(),
+        shape=RoundedCornerShape(22.dp),
+        color=MaterialTheme.colorScheme.primary
+    ) {
+        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text("كل يوم خطوة أقرب لهدفك",style=MaterialTheme.typography.titleMedium,
+                fontWeight=FontWeight.Bold,color=Color.White)
+            Text("متابعة الأكل والحركة والقياسات في مكان واحد",
+                style=MaterialTheme.typography.bodySmall,color=Color.White.copy(alpha=0.9f))
+        }
+    }
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick={onDate(LocalDate.parse(day).minusDays(1).toString())}) {Text("السابق")}
         Text(day,modifier=Modifier.weight(1f))
         OutlinedButton(onClick={onDate(LocalDate.parse(day).plusDays(1).toString())}) {Text("التالي")}
     }
     InfoCard("السعرات والحرق") {
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-            Column(Modifier.weight(1f)) {LabeledNumber("الأكل المسجّل", "${number(meals.sumOf{it.kcal},0)} سعرة",if(db.isComplete(day))"تسجيل اليوم مكتمل بإقرارك" else "سجل جزئي إلى أن تؤكد الاكتمال")}
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {LabeledNumber("الحرق حتى الآن",soFar?.let{"${number(it,0)} سعرة"}?:"—", "تقريب: BMR حتى الآن + سعرات النشاط من Health Connect")}
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            DashboardMetric(
+                "الأكل المسجّل",
+                "${number(meals.sumOf{it.kcal},0)} سعرة",
+                if(db.isComplete(day))"تسجيل اليوم مكتمل" else "التسجيل جزئي",
+                MaterialTheme.colorScheme.primaryContainer,
+                Modifier.weight(1f)
+            )
+            DashboardMetric(
+                "الحرق حتى الآن",
+                soFar?.let{"${number(it,0)} سعرة"}?:"—",
+                "BMR + نشاط الساعة",
+                MaterialTheme.colorScheme.secondaryContainer,
+                Modifier.weight(1f)
+            )
         }
         HorizontalDivider()
         Text("خطوات Health Connect: ${healthDay?.steps?.toString() ?: "لم تصل"}")
