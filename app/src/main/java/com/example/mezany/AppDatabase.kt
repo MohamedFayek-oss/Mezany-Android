@@ -106,6 +106,14 @@ internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationConte
         require(name.isNotBlank() && kcal >= 0 && protein >= 0 && kcal.isFinite() && protein.isFinite())
         return writableDatabase.insertOrThrow("foods",null,values("name" to name.trim(),"kcal100" to kcal,"protein100" to protein,"source" to source))
     }
+    fun importOpenFoodFactsProduct(product:OnlineFoodProduct):Boolean {
+        val marker="OFF:"+product.barcode
+        val existing=select("SELECT id FROM foods WHERE source LIKE ? LIMIT 1",
+            arrayOf("%"+marker+"%")){it.long("id")}
+        if(existing.isNotEmpty())return false
+        addFood(product.displayName,product.kcal100,product.protein100,product.source)
+        return true
+    }
     fun updateFood(id:Long, name:String,kcal:Double,protein:Double) {
         require(name.isNotBlank() && kcal>=0 && protein>=0 && kcal.isFinite() && protein.isFinite())
         writableDatabase.update("foods",values("name" to name.trim(),"kcal100" to kcal,"protein100" to protein,"source" to "عدّله المستخدم"),"id=?", arrayOf(id.toString()))

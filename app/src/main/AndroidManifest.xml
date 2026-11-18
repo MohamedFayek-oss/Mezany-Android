@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Read-only, user-approved Health Connect access; no INTERNET permission. -->
+    <!-- Only optional user-triggered Open Food Facts product searches use Internet. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Read-only, user-approved Health Connect access. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
