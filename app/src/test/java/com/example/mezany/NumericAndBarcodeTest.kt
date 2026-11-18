@@ -21,6 +21,18 @@ class NumericAndBarcodeTest {
         assertTrue(validProductBarcode("036000291452"))
         assertTrue(validProductBarcode("96385074"))
     }
+    @Test fun upcEIsExpandedAsUpcAAndNotTreatedAsEan8() {
+        // Generate a valid check digit from the corresponding 11-digit UPC-A.
+        val base="01234500005"
+        var code=""
+        for(n in 0..9) if(validProductBarcode(base+n)) {
+            code=(base+n);break
+        }
+        assertTrue(code.isNotBlank())
+        val short="0123455"+code.last()
+        assertEquals(code,expandUpcE(short))
+        assertNull(expandUpcE("01234559"))
+    }
     @Test fun rejectsInvalidOrAmbiguousBarcodes() {
         assertFalse(validProductBarcode("4006381333930"))
         assertFalse(validProductBarcode("123456789"))

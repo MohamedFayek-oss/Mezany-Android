@@ -32,6 +32,26 @@ internal fun validProductBarcode(raw:String):Boolean {
     return (10-total%10)%10==check
 }
 
+/**
+ * UPC-E compresses a UPC-A barcode. Expand it before validating the checksum
+ * and looking it up online; a UPC-E checksum is not an EAN-8 checksum.
+ */
+internal fun expandUpcE(raw:String):String? {
+    if(raw.length!=8 || raw.any{it !in '0'..'9'} ||
+        raw[0] !in setOf('0','1'))return null
+    val ns=raw[0]
+    val a=raw.substring(1,7)
+    val check=raw[7]
+    val core=when(a[5]) {
+        '0','1','2' -> "$ns${a.substring(0,2)}${a[5]}0000${a.substring(2,5)}"
+        '3' -> "$ns${a.substring(0,3)}00000${a.substring(3,5)}"
+        '4' -> "$ns${a.substring(0,4)}00000${a[4]}"
+        else -> "$ns${a.substring(0,5)}0000${a[5]}"
+    }
+    val expanded=core+check
+    return expanded.takeIf(::validProductBarcode)
+}
+
 private suspend fun readBarcodeFromPhoto(
     context:android.content.Context,uri:Uri
 ):String? {
@@ -60,8 +80,13 @@ private suspend fun readBarcodeFromPhoto(
                 .addOnSuccessListener{cont.resume(it)}
                 .addOnFailureListener{cont.resumeWithException(it)}
         }
-        return found.mapNotNull{it.rawValue?.trim()}
-            .firstOrNull(::validProductBarcode)
+        return found.mapNotNull { detected ->
+            val raw=detected.rawValue?.trim()?:return@mapNotNull null
+            when(detected.format) {
+                Barcode.FORMAT_UPC_E -> expandUpcE(raw)
+                else -> raw.takeIf(::validProductBarcode)
+            }
+        }.firstOrNull()
     }finally{scanner.close()}
 }
 
