@@ -78,10 +78,11 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
     var arm by rememberSaveable {mutableStateOf("")}
     var thigh by rememberSaveable {mutableStateOf("")}
     val measurements=remember(refresh){db.measurements()}
+    var photoShoulderScale by remember {mutableStateOf<Float?>(null)}
     var comparisonId by rememberSaveable {mutableStateOf<Long?>(null)}
     SectionTitle("جسمي", "مجسم تفاعلي مع قياساتك الحقيقية")
-    BodyModel3D(scaleState,measurements.firstOrNull())
-    BodyPhotoPoseAi()
+    BodyModel3D(scaleState,measurements.firstOrNull(),photoShoulderScale)
+    BodyPhotoPoseAi(onApplyShoulderScale={photoShoulderScale=it})
     ScaleConnectionCard(scaleState, requestScalePermission)
     InfoCard("سجل قياسات جديدة") {
         OutlinedTextField(value=date,onValueChange={date=it},label={Text("التاريخ YYYY-MM-DD")},modifier=Modifier.fillMaxWidth())

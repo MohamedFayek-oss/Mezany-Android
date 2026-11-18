@@ -101,9 +101,11 @@ private suspend fun analyzeSelectedPhoto(
 }
 
 @Composable
-internal fun BodyPhotoPoseAi() {
+internal fun BodyPhotoPoseAi(onApplyShoulderScale:(Float?)->Unit) {
     var photoUri by remember {mutableStateOf<Uri?>(null)}
     var selectedView by rememberSaveable {mutableStateOf("أمامي")}
+    var capturedView by remember {mutableStateOf("أمامي")}
+    var applied by remember {mutableStateOf(false)}
     var loading by remember {mutableStateOf(false)}
     var preview by remember {mutableStateOf<PosePreview?>(null)}
     var error by remember {mutableStateOf<String?>(null)}
@@ -113,8 +115,11 @@ internal fun BodyPhotoPoseAi() {
     ) { uri ->
         if(uri!=null) {
             photoUri=uri
+            capturedView=selectedView
             preview=null
             error=null
+            applied=false
+            onApplyShoulderScale(null)
         }
     }
     LaunchedEffect(photoUri) {
@@ -184,13 +189,38 @@ internal fun BodyPhotoPoseAi() {
             } else {
                 Hint("تم تحديد معالم الوضعية بصريًا. لا تُفسَّر النقاط ككتلة عضلية أو دهون موضعية.")
             }
-            OutlinedButton(onClick={photoUri=null;preview=null;error=null},
+            val points=result.points.associateBy{it.type}
+            fun xIfVisible(type:Int):Float? =
+                points[type]?.takeIf{it.likelihood>=.70f}?.x
+            val ls=xIfVisible(PoseLandmark.LEFT_SHOULDER)
+            val rs=xIfVisible(PoseLandmark.RIGHT_SHOULDER)
+            val lh=xIfVisible(PoseLandmark.LEFT_HIP)
+            val rh=xIfVisible(PoseLandmark.RIGHT_HIP)
+            val jointRatio=if(capturedView!="جانبي" &&
+                ls!=null && rs!=null && lh!=null && rh!=null)
+                    shoulderToHipJointRatio(ls,rs,lh,rh)
+                else null
+            if(jointRatio!=null) {
+                Text("النسبة الهندسية بين مفصلي الكتف والحوض: "+number(jointRatio.toDouble(),2),
+                    style=MaterialTheme.typography.bodySmall)
+                Button(onClick={
+                    onApplyShoulderScale(shoulderMeshScale(jointRatio))
+                    applied=true
+                },modifier=Modifier.fillMaxWidth()) {
+                    Text(if(applied)"تحديث المجسم بالقياس الهندسي" else "تطبيق التناسب التقريبي على المجسم 3D")
+                }
+                Hint("يعدل الرسم عرض الكتفين والصدر بنسبة محدودة فقط؛ عرض المفاصل في صورة لا يقيس عرض الجسم أو دهونه.")
+            } else Hint("لتخصيص الكتفين استخدم صورة أمامية أو خلفية مباشرة يظهر فيها الكتفان والحوض بوضوح.")
+            OutlinedButton(onClick={
+                photoUri=null;preview=null;error=null;applied=false
+                onApplyShoulderScale(null)
+            },
                 modifier=Modifier.fillMaxWidth()) {
                 Text("إزالة الصورة ونتيجة التحليل من الشاشة")
             }
         }
         HorizontalDivider()
         Hint("الخصوصية: تحليل الصورة يتم محليًا داخل التطبيق. لا نرفع الصورة أو نحفظ نسخة منها في قاعدة ميزاني؛ عند إزالتها تختفي من العرض.")
-        Hint("الصور الأمامية والجانبية والخلفية تُختار كل واحدة منفصلة. المجسم 3D الحالي لا يتغير بناءً على الصورة ولا يدّعي قياس الدهون منها.")
+        Hint("يمكن استخدام نسبة عرض المفاصل من الصورة الأمامية أو الخلفية لتعديل عرض الكتفين في المجسم بعد موافقتك. باقي الأبعاد تخطيطية، ولا نستنتج دهونًا أو عضلات من الصورة.")
     }
 }

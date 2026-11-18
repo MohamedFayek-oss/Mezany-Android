@@ -91,7 +91,7 @@ private fun partColor(part:Part,mode:String,chosen:String):Color {
         else if(part.region in setOf("head","neck","hand","foot"))Color(0xFFA9D0BE)
         else Color(0xFF8EBFA9)
 }
-private fun DrawScope.drawBody3D(degrees:Float,mode:String,chosen:String) {
+private fun DrawScope.drawBody3D(degrees:Float,mode:String,chosen:String,shoulderScale:Float?) {
     val yaw=(degrees*PI/180.0).toFloat()
     val c=cos(yaw);val s=sin(yaw)
     val unit=min(size.width/1.8f,size.height/3.35f)
@@ -103,7 +103,15 @@ private fun DrawScope.drawBody3D(degrees:Float,mode:String,chosen:String) {
         return Offset(centerX+r.x*unit*perspective,centerY-r.y*unit*perspective)
     }
     val patches=ArrayList<Face>(3000)
-    for(p in (if(mode=="muscle")baseParts+muscleParts else baseParts)) {
+    for(original in (if(mode=="muscle")baseParts+muscleParts else baseParts)) {
+        // Adjust only shoulder-region geometry, never hips/abdomen/fat layers.
+        val ratio=shoulderScale?.coerceIn(.90f,1.12f) ?: 1f
+        val p=if(original.region in setOf("chest","shoulder","arm","hand"))
+            original.copy(
+                x=original.x*ratio,
+                rx=if(original.region=="chest")original.rx*ratio else original.rx
+            )
+            else original
         val color=partColor(p,mode,chosen)
         for(i in 0 until 9) {
             val latitude0=(-PI/2+PI*i/9).toFloat()
@@ -163,7 +171,7 @@ private fun regionMeasurement(region:String,manual:Measurement?):String {
 }
 
 @Composable
-internal fun BodyModel3D(scaleState:ScaleState, manual:Measurement?) {
+internal fun BodyModel3D(scaleState:ScaleState, manual:Measurement?, shoulderScale:Float?) {
     var yaw by rememberSaveable {mutableFloatStateOf(0f)}
     var mode by rememberSaveable {mutableStateOf("body")}
     var selected by rememberSaveable {mutableStateOf("البطن")}
@@ -183,6 +191,11 @@ internal fun BodyModel3D(scaleState:ScaleState, manual:Measurement?) {
                 style=MaterialTheme.typography.titleLarge)
             Text("دوّره بإصبعك أو شريط الدوران",
                 style=MaterialTheme.typography.bodySmall)
+            if(shoulderScale!=null) {
+                Text("تم تطبيق تناسب مفاصل الكتف من الصورة على الرسم (تقريب بصري فقط)",
+                    style=MaterialTheme.typography.bodySmall,
+                    color=Color(0xFF0E5A44),textAlign=TextAlign.Center)
+            }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 listOf("body" to "الجسم","fat" to "الدهون","muscle" to "العضلات").forEach{(id,label)->
                     FilterChip(selected=mode==id,onClick={mode=id},
@@ -210,7 +223,7 @@ internal fun BodyModel3D(scaleState:ScaleState, manual:Measurement?) {
                         }
                     }
                 }) {
-                drawBody3D(yaw,mode,selected)
+                drawBody3D(yaw,mode,selected,shoulderScale)
             }
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                 Text("0°",style=MaterialTheme.typography.labelSmall)
@@ -252,7 +265,7 @@ internal fun BodyModel3D(scaleState:ScaleState, manual:Measurement?) {
             val disclaimer=when(mode) {
                 "fat" -> "اللون الذهبي يوضح المناطق فقط، ولا يعني وجود دهون زائدة فيها."
                 "muscle" -> "العضلات مرسومة للتوضيح، وليست قياسًا لحجمها أو قوتها."
-                else -> "المجسم نموذج عام، وليس إعادة بناء لشكل جسمك من الميزان."
+                else -> "المجسم نموذج عام؛ تعديل عرض الكتفين من الصورة لا يعيد بناء جسمك الحقيقي."
             }
             Text(disclaimer,textAlign=TextAlign.Center,
                 style=MaterialTheme.typography.bodySmall,
