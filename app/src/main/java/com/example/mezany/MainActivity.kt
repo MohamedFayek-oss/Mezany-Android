@@ -46,6 +46,15 @@ private fun MezanyApp() {
     val screenStateHolder = rememberSaveableStateHolder()
     var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var refresh by remember { mutableIntStateOf(0) }
+    var language by remember { mutableStateOf(languageCode(db.setting("ui_language"))) }
+    val setLanguage: (String)->Unit = { choice ->
+        val chosen=languageCode(choice)
+        if(chosen!=language){
+            db.setSetting("ui_language",chosen)
+            language=chosen
+            refresh++
+        }
+    }
     val health = rememberHealthConnection(day)
     val scale = rememberScaleConnection()
     val bump:()->Unit = {refresh++}
@@ -59,7 +68,10 @@ private fun MezanyApp() {
         onSurface=Color(0xff183E33),
         onSurfaceVariant=Color(0xff596C61), outline=Color(0xffDFE6D9)
     )
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(
+        LocalMezanyLanguage provides language,
+        LocalLayoutDirection provides if(language=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+    ) {
         MaterialTheme(colorScheme=colors) {
             Scaffold(
                 topBar={
@@ -105,7 +117,7 @@ private fun MezanyApp() {
                         "activity" -> ActivityScreen(db,day,refresh,health.status,health.askPermission,health.background,health.requestBackgroundPermission)
                         "body" -> BodyScreen(db,refresh,bump,notify,scale.state,scale.requestPermission)
                         "reports" -> ReportsScreen(db,refresh,bump,notify)
-                        "settings" -> SettingsScreen(db,refresh,bump,notify)
+                        "settings" -> SettingsScreen(db,refresh,bump,notify,language,setLanguage)
                         else -> HelpScreen(onFood={screen="food"},onActivity={screen="activity"},onBody={screen="body"})
                     }
                     Spacer(Modifier.height(12.dp))

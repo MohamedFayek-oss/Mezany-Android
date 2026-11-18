@@ -12,8 +12,8 @@ android {
         minSdk = 28
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 12
-        versionName = "0.9.0-photo-to-meal-beta"
+        versionCode = 13
+        versionName = "0.10.0-languages-beta"
     }
     buildFeatures { compose = true }
     compileOptions {

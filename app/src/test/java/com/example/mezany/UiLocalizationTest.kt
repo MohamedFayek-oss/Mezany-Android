@@ -1,0 +1,35 @@
+package com.example.mezany
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class UiLocalizationTest {
+    @Test fun languagesAreSelectableAndInvalidIsSafe() {
+        assertEquals(listOf("ar","en","it","fr","es"),availableLanguages.map{it.code})
+        assertEquals("ar",languageCode(null))
+        assertEquals("ar",languageCode("invalid"))
+        assertEquals("es",languageCode("es"))
+    }
+    @Test fun navigationAndSettingsTranslateIntoAllLanguages() {
+        val expected=mapOf(
+            "en" to "Settings",
+            "it" to "Impostazioni",
+            "fr" to "Paramètres",
+            "es" to "Ajustes"
+        )
+        for((code,value) in expected) {
+            assertEquals(value,translateUi("الإعدادات",code))
+            assertNotEquals("يومي",translateUi("يومي",code))
+        }
+    }
+    @Test fun fallbackKeepsUntranslatedOrUserTextExactly() {
+        val personValue="الطعام الذي سجلته اليوم: 250"
+        assertEquals(personValue,translateUi(personValue,"fr"))
+        assertEquals("الإعدادات",translateUi("الإعدادات","ar"))
+        assertEquals(personValue,translateUi(personValue,"invalid"))
+    }
+    @Test fun textInterpolationLabelsKeepRecordedValues() {
+        assertEquals("Region: Abdomen",translateUi("المنطقة: Abdomen","en"))
+        assertEquals("Latest weight: 82.5",translateUi("آخر وزن: 82.5","en"))
+    }
+}

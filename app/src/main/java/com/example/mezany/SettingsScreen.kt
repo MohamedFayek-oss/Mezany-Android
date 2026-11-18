@@ -17,7 +17,10 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 @Composable
-internal fun SettingsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)->Unit) {
+internal fun SettingsScreen(
+    db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)->Unit,
+    language:String,onLanguageChange:(String)->Unit
+) {
     val context=androidx.compose.ui.platform.LocalContext.current
     var goal by rememberSaveable{mutableStateOf(db.setting("goal_weight")?:"70")}
     var bmr by rememberSaveable{mutableStateOf(db.setting("bmr")?:"")}
@@ -54,6 +57,25 @@ internal fun SettingsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Str
         }
     }
     SectionTitle("الإعدادات والخصوصية","التطبيق محلي — لا حساب ولا رفع سحابي")
+    InfoCard("لغة التطبيق") {
+        Hint("تغيير لغة الواجهة")
+        Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
+            availableLanguages.forEach { option ->
+                Row(Modifier.fillMaxWidth(),
+                    verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                    RadioButton(
+                        selected=language==option.code,
+                        onClick={onLanguageChange(option.code)}
+                    )
+                    TextButton(onClick={onLanguageChange(option.code)}) {
+                        Text(option.label)
+                    }
+                }
+            }
+        }
+        Hint("تُحفظ اللغة تلقائيًا على هذا الجهاز.")
+        Hint("بعض النصوص المتقدمة قد تظهر بالعربية حتى استكمال الترجمة.")
+    }
     InfoCard("أهداف الجسم والتقديرات"){
         OutlinedTextField(value=goal,onValueChange={goal=it},label={Text("الوزن المستهدف / كجم")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
         OutlinedTextField(value=bmr,onValueChange={bmr=it},label={Text("BMR يدوي احتياطي عند غياب قراءة Health Connect — سعرة/يوم")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
