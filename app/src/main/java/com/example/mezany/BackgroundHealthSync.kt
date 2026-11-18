@@ -29,21 +29,62 @@ internal object HealthSnapshotCache {
 
     fun saveActivity(context: Context, day: String, data: HealthDay) {
         if (day != LocalDate.now().toString() || !data.hasData) return
-        prefs(context).edit()
+        val edit = prefs(context).edit()
             .putString("activity_day", day)
             .putLong("activity_updated_at", System.currentTimeMillis())
-            .apply()
-        // The real-time daily aggregate is authoritative in the UI.
-        // Do not persist individual calories or steps twice, and do not inflate totals.
+        // A cache snapshot is not an extra workout and never enters energy accounting.
+        if (data.steps == null) edit.remove("activity_steps")
+        else edit.putLong("activity_steps", data.steps)
+        if (data.activeKcal == null) edit.remove("activity_kcal")
+        else edit.putString("activity_kcal", data.activeKcal.toString())
+        if (data.distanceMeters == null) edit.remove("activity_distance_meters")
+        else edit.putString("activity_distance_meters", data.distanceMeters.toString())
+        if (data.exerciseMinutes == null) edit.remove("activity_exercise_minutes")
+        else edit.putLong("activity_exercise_minutes", data.exerciseMinutes)
+        edit.apply()
     }
 
     fun saveScale(context: Context, snapshot: ScaleSnapshot) {
         if (!snapshot.hasData) return
-        prefs(context).edit()
-            .putString("scale_day", snapshot.lastWeight?.day ?: "")
+        val edit = prefs(context).edit()
             .putLong("scale_updated_at", System.currentTimeMillis())
-            .apply()
-        // Source data remains in Health Connect, not duplicated into SQLite.
+        val weight = snapshot.lastWeight
+        if (weight == null) {
+            edit.remove("scale_day").remove("scale_weight").remove("scale_source")
+        } else {
+            edit.putString("scale_day", weight.day)
+                .putString("scale_weight", weight.value.toString())
+                .putString("scale_source",weight.sourcePackage)
+        }
+        val fat = snapshot.bodyFat
+        if (fat == null) edit.remove("scale_fat").remove("scale_fat_day")
+        else edit.putString("scale_fat",fat.value.toString()).putString("scale_fat_day",fat.day)
+        val bmr = snapshot.bmrKcalPerDay
+        if (bmr == null) edit.remove("scale_bmr").remove("scale_bmr_day")
+        else edit.putString("scale_bmr",bmr.value.toString()).putString("scale_bmr_day",bmr.day)
+        edit.apply()
+        // Source data stays in Health Connect; this copy is a last-known local snapshot only.
+    }
+
+    fun activitySummary(context: Context): String? {
+        val p=prefs(context)
+        val day=p.getString("activity_day",null) ?: return null
+        val steps=if(p.contains("activity_steps"))
+            p.getLong("activity_steps",0L).toString() + " خطوة" else null
+        val kcal=p.getString("activity_kcal",null)?.toDoubleOrNull()
+            ?.let { number(it,0)+" سعرة نشاط" }
+        val distance=p.getString("activity_distance_meters",null)?.toDoubleOrNull()
+            ?.let { number(it/1000,2)+" كم" }
+        val parts=listOfNotNull(steps,kcal,distance)
+        return if(parts.isEmpty())null else
+            "آخر نشاط محفوظ ("+day+"): "+parts.joinToString(" | ")
+    }
+
+    fun scaleSummary(context: Context): String? {
+        val p=prefs(context)
+        val day=p.getString("scale_day",null) ?: return null
+        val weight=p.getString("scale_weight",null)?.toDoubleOrNull() ?: return null
+        return "آخر وزن محفوظ ("+day+"): "+number(weight,1)+" كجم"
     }
 
     fun summary(context: Context): String {

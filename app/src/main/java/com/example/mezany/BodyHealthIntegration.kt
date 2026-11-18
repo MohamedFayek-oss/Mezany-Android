@@ -236,6 +236,9 @@ internal fun ScaleConnectionCard(state: ScaleState, requestPermission: () -> Uni
                 }
             }
         }
+        HealthSnapshotCache.scaleSummary(LocalContext.current)?.let {
+            Hint(it + " — نسخة محفوظة، وليست قراءة جديدة")
+        }
         Hint("القراءة محلية فقط؛ البيانات اليدوية القديمة محفوظة، والمزامنة تتجدد عند فتح التطبيق.")
     }
 }
