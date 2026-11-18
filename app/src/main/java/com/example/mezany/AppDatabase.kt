@@ -267,7 +267,34 @@ internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationConte
             require(rows.length()<=100_000) {"نسخة كبيرة على نحو غير متوقع"}
             for(i in 0 until rows.length()) {
                 val obj=rows.getJSONObject(i)
-                for(col in columns.getValue(table)) require(obj.has(col)){"حقل ناقص: $table.$col"}
+                for(col in columns.getValue(table))
+                    require(obj.has(col)){"حقل ناقص: $table.$col"}
+                // SQLite accepts arbitrary text in REAL columns. Validate BEFORE
+                // deleting any current records, even when the JSON is well-formed.
+                val numericCols=when(table) {
+                    "foods" -> listOf("kcal100","protein100")
+                    "meals" -> listOf("grams","kcal100","protein100","kcal","protein")
+                    "presets" -> listOf("grams","kcal100","protein100")
+                    "recipe_items" -> listOf("grams","kcal100","protein100")
+                    "batches" -> listOf("cooked_grams","total_kcal","total_protein")
+                    "measurements" -> listOf("weight","body_fat","waist","navel","chest","hips","arm","thigh")
+                    else -> emptyList()
+                }
+                for(col in numericCols) {
+                    if(obj.isNull(col))continue
+                    val number=obj.get(col) as? Number
+                    require(number!=null){"قيمة رقمية غير صالحة: $table.$col"}
+                    val value=number.toDouble()
+                    require(value.isFinite() && value>=0){"قيمة غير آمنة: $table.$col"}
+                    if(col=="protein100" || col=="body_fat")
+                        require(value<=100.0){"قيمة أعلى من 100: $table.$col"}
+                    if(col=="kcal100")
+                        require(value<=1000.0){"سعرات غير منطقية لكل 100 جم: $table.$col"}
+                    if(col in listOf("grams","cooked_grams","weight"))
+                        require(value>0){"وزن يجب أن يكون موجبًا: $table.$col"}
+                }
+                if(table in listOf("meals","measurements","batches","activity","day_status"))
+                    LocalDate.parse(obj.getString("date"))
             }
         }
     }

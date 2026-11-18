@@ -111,6 +111,22 @@ class DatabaseIntegrationTest {
         assertTrue(db.isComplete(today))
         mustReject{db.addMeasurement(Measurement(0,today,80.0,110.0,null,null,null,null,null,null))}
     }
+    @Test fun backupRejectsInvalidNutritionBeforeTouchingExistingData() {
+        db.setSetting("goal_weight","71")
+        db.saveMeal(today,"فطار","فول",100.0,110.0,7.0,"مدخل يدوي")
+        val originalMeals=db.meals(today).size
+        val backup=db.exportJson()
+        val broken=JSONObject(backup.toString())
+        broken.getJSONArray("foods").getJSONObject(0).put("kcal100","not-a-number")
+        mustReject { db.restoreJson(broken) }
+        assertEquals(originalMeals,db.meals(today).size)
+        assertEquals("71",db.setting("goal_weight"))
+        val negative=JSONObject(backup.toString())
+        negative.getJSONArray("foods").getJSONObject(0).put("kcal100",-5.0)
+        mustReject{db.restoreJson(negative)}
+        assertEquals(originalMeals,db.meals(today).size)
+    }
+
     @Test fun backupRestoreIsAtomicAndPreservesRecipeMealAndSettings() {
         db.setSetting("goal_weight","72")
         db.addFood("صنف مخصص",166.0,10.0)
