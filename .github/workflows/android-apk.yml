@@ -140,7 +140,14 @@ jobs:
           profile: pixel_5
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: chmod +x ./gradlew && ./gradlew --no-daemon :app:connectedDebugAndroidTest --stacktrace
+          script: |
+            chmod +x ./gradlew
+            ./gradlew --no-daemon :app:connectedDebugAndroidTest --stacktrace
+            adb shell am start -n com.example.mezany/.MainActivity
+            sleep 3
+            mkdir -p app/build/qa-screens
+            adb shell screencap -p /sdcard/mezany-home.png
+            adb pull /sdcard/mezany-home.png app/build/qa-screens/home-api-${{ matrix.api-level }}.png
       - name: Upload Android test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -149,5 +156,6 @@ jobs:
           path: |
             app/build/reports/androidTests/connected
             app/build/outputs/androidTest-results/connected
+            app/build/qa-screens
           if-no-files-found: ignore
           retention-days: 7
