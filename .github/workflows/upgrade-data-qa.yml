@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Checkout upgrade QA script
+        uses: actions/checkout@v4
       - name: Download signed version 0.11 APK from successful QA run
         uses: actions/download-artifact@v4
         with:
