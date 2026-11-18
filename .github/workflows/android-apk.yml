@@ -69,6 +69,20 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:assembleDebug --stacktrace
+      - name: Sign debug APK with original Mezany key
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          RESIGNED="app/build/outputs/apk/debug/app-debug-resigned.apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$HOME/.android/debug.keystore" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out "$RESIGNED" "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$RESIGNED" >/dev/null
+          mv -f "$RESIGNED" "$APK"
       - name: Verify debug APK signing certificate
         shell: bash
         run: |
@@ -76,6 +90,7 @@ jobs:
           APK="app/build/outputs/apk/debug/app-debug.apk"
           EXPECTED_SHA="f64d1d72eeabfefe6f6e72a0239048ccd0e380fc9a7b74eee7862fcf258cba1d"
           ACTUAL_SHA="$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | awk -F ': ' '/^Signer #1 certificate SHA-256 digest: / {print $2; exit}')"
+          echo "Built APK certificate SHA-256: ${ACTUAL_SHA:-not-found}"
           if [[ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]]; then
             echo "::error::Built APK certificate does not match the installed Mezany app"
             exit 1
