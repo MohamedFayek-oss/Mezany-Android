@@ -1,6 +1,8 @@
 package com.example.mezany
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -38,7 +40,7 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
             FilterChip(selected=tab==key,onClick={tab=key},label={Text(text)})
         }
     }
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
         listOf("recipes" to "الحلة الذكية", "catalog" to "قاعدة الأكل", "online" to "منتجات أونلاين").forEach{(key,text)->
             FilterChip(selected=tab==key,onClick={tab=key},label={Text(text)})
         }
