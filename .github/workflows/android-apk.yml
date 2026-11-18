@@ -148,6 +148,9 @@ jobs:
           script: |
             chmod +x ./gradlew
             ./gradlew --no-daemon :app:connectedDebugAndroidTest --stacktrace
+            # The Android test runner may uninstall the app after running tests.
+            # Reinstall the exact compiled debug APK for the visual smoke capture.
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell am start -n com.example.mezany/.MainActivity
             sleep 3
             mkdir -p app/build/qa-screens
