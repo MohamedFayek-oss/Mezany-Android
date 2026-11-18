@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.mezany"
         minSdk = 28
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.2-auto-beta"
+        versionCode = 7
+        versionName = "0.4.0-body-food-beta"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -33,5 +33,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
+    testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

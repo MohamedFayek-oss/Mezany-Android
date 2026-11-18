@@ -65,10 +65,10 @@ jobs:
             exit 1
           fi
           echo "Original Mezany debug signing key verified."
-      - name: Assemble debug APK
+      - name: Run local unit tests and assemble APK
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:assembleDebug --stacktrace
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
       - name: Sign debug APK with original Mezany key
         shell: bash
         run: |

@@ -79,7 +79,8 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
     var thigh by rememberSaveable {mutableStateOf("")}
     val measurements=remember(refresh){db.measurements()}
     var comparisonId by rememberSaveable {mutableStateOf<Long?>(null)}
-    SectionTitle("جسمي", "قياسات يدوية وقراءات Health Connect — بدون ادعاء تحديد دهون مناطق الجسم")
+    SectionTitle("جسمي", "مجسم تفاعلي مع قياساتك الحقيقية")
+    BodyModel3D(scaleState,measurements.firstOrNull())
     ScaleConnectionCard(scaleState, requestScalePermission)
     InfoCard("سجل قياسات جديدة") {
         OutlinedTextField(value=date,onValueChange={date=it},label={Text("التاريخ YYYY-MM-DD")},modifier=Modifier.fillMaxWidth())
@@ -139,7 +140,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
             if(old.navel!=null&&newest.navel!=null)Text("البطن عند السرة: ${number(newest.navel-old.navel)} سم")
             if(old.chest!=null&&newest.chest!=null)Text("الصدر: ${number(newest.chest-old.chest)} سم")
             if(old.hips!=null&&newest.hips!=null)Text("الأرداف: ${number(newest.hips-old.hips)} سم")
-            Hint("اختلاف المحيط لا يثبت مقدار الدهون المفقودة في المنطقة. 3D بالصور محفوظ كمرحلة متقدمة، غير منفذ هنا.")
+            Hint("اختلاف المحيط لا يثبت مقدار الدهون المفقودة في المنطقة. المجسم الحالي تفاعلي وتوضيحي؛ تحليل الصور بالذكاء الاصطناعي ليس منفذًا بعد.")
         }
     }
 }
