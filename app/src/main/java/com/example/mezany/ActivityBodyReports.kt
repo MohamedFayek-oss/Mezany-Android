@@ -179,8 +179,7 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
     val monthFinished=ym.isBefore(YearMonth.now())
     val suggestion = when {
         complete.size<7 -> "تسجيل الطعام المكتمل قليل؛ الأفضل تحسين اكتمال البيانات قبل تعديل السعرات."
-        acts.isEmpty()-> "نشاط قليل مسجل. راجع انتظام المشي، وفكر في نشاط مناسب لقدرتك."
-        else -> "راجع اتجاه الوزن والقياسات مع انتظام النشاط قبل تغيير أي هدف."
+        else -> "راجع اتجاه الوزن والقياسات مع نشاط الساعة من Health Connect قبل تغيير أي هدف."
     }
     SectionTitle("تقاريري", "تقرير محلي — بدون إشعارات أو AI سحابي")
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
@@ -194,7 +193,7 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
         Text("متوسط الأكل في الأيام المكتملة: ${average?.let{number(it,0)+" سعرة"}?:"غير متاح — لا توجد أيام مكتملة بوجبات"}")
         if(complete.size<7)Hint("جودة البيانات محدودة: عدد الأيام المكتملة أقل من 7، ولا ينبغي الجزم بمتوسط شهري فعلي.")
         Text("أرشيف الأنشطة اليدوية القديمة: ${acts.size} جلسة | ${acts.sumOf{it.minutes}} دقيقة")
-        Hint("أرشيف الحرق التقديري: ${number(acts.sumOf{it.extraKcal},0)} سعرة — لا يُضاف إلى حرق الساعة. إجماليات Health Connect الشهرية لم تُدمج في هذه النسخة بعد.")
+        Hint("أرشيف الحرق التقديري: ${number(acts.sumOf{it.extraKcal},0)} سعرة — لا يُضاف إلى حرق الساعة. بيانات الساعة الشهرية ظاهرة في البطاقة التالية.")
         if(weights.map{it.date}.distinct().size>=2){
             val first=weights.first();val last=weights.last()
             Text("تغير الوزن بين ${first.date} و${last.date}: ${number(last.weight-first.weight)} كجم")
