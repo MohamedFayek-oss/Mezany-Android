@@ -30,7 +30,11 @@ internal fun RecipeScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,no
     // Load the full local catalogue once so selection does not depend on a SQL LIKE search.
     // This also gives a discoverable list when the user does not know the exact food name.
     val availableFoods=remember(refresh){db.foods("")}
-    val matchingFoods=remember(availableFoods,foodSearch) { availableFoods.filter { foodNameMatches(it.name,foodSearch) } }
+    val matchingFoods=remember(availableFoods,foodSearch) {
+        if(foodSearch.isBlank()) availableFoods else availableFoods.map{f->
+            f to foodSearchScore(f.name,foodSearch,EgyptianFoodCatalog.aliasesFor(f.name))
+        }.filter{it.second<Int.MAX_VALUE}.sortedBy{it.second}.map{it.first}
+    }
     var ingredientMenuOpen by remember {mutableStateOf(false)}
 
     InfoCard("1. احفظ قالب وصفة البيت") {

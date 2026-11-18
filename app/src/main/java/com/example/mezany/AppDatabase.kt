@@ -119,7 +119,12 @@ internal class AppDatabase(ctx: Context) : SQLiteOpenHelper(ctx.applicationConte
     }
     fun updateFood(id:Long, name:String,kcal:Double,protein:Double) {
         require(name.isNotBlank() && kcal>=0 && protein>=0 && kcal.isFinite() && protein.isFinite())
-        writableDatabase.update("foods",values("name" to name.trim(),"kcal100" to kcal,"protein100" to protein,"source" to "عدّله المستخدم"),"id=?", arrayOf(id.toString()))
+        // Preserve the source barcode to avoid duplicated community products after editing.
+        val oldSource=select("SELECT source FROM foods WHERE id=?",arrayOf(id.toString())){it.text("source")}.firstOrNull()
+        val offCode=oldSource?.let{ Regex("OFF:(\\d{8,14})").find(it)?.value }
+        val provenance=if(offCode==null)"عدّله المستخدم" else "عدّله المستخدم ($offCode)"
+        writableDatabase.update("foods",values("name" to name.trim(),"kcal100" to kcal,
+            "protein100" to protein,"source" to provenance),"id=?",arrayOf(id.toString()))
     }
     fun meals(date:String):List<Meal> = select("SELECT * FROM meals WHERE date=? ORDER BY created_ms DESC, id DESC",arrayOf(date),::parseMeal)
     private fun parseMeal(c:Cursor)=Meal(c.long("id"),c.text("date"),c.text("meal_group"),c.text("food_name"),c.double("grams"),c.double("kcal100"),c.double("protein100"),c.double("kcal"),c.double("protein"),c.text("source"),if(c.isNull(c.getColumnIndexOrThrow("batch_id")))null else c.long("batch_id"),c.long("created_ms"))
