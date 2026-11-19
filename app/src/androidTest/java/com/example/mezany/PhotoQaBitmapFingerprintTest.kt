@@ -21,6 +21,10 @@ class PhotoQaBitmapFingerprintTest {
             assertEquals(fp,sessionPhotoFingerprint(second))
             second.eraseColor(Color.BLUE)
             assertNotEquals(fp,sessionPhotoFingerprint(second))
+            // Exact pixel digest detects a one-pixel change, unlike a small thumbnail.
+            second.eraseColor(Color.RED)
+            second.setPixel(22,22,Color.BLUE)
+            assertNotEquals(fp,sessionPhotoFingerprint(second))
             assertFalse(first.isRecycled)
         } finally {
             first.recycle()
