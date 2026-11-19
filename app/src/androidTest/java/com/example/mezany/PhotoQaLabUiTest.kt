@@ -44,6 +44,8 @@ class PhotoQaLabUiTest {
             compose.onNodeWithText("كشري").performClick()
             compose.onNodeWithTag("photo_qa_picker").assertIsEnabled()
             compose.onNodeWithText("تقرير الاختبارات المحلية").assertExists()
+            compose.onNodeWithText("تغطية عينة الصور — شروط المراجعة").assertExists()
+            compose.onNodeWithText("العينة لم تستوفِ الحد الأدنى من التنوع بعد.").assertExists()
         }
     }
 }

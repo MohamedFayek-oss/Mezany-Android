@@ -414,6 +414,26 @@ private val nationalityUiTranslations=mapOf(
         "• La nacionalidad es opcional, no define la cocina ni se envía a IA; solo aparece en copias cifradas que creas.")
 )
 private val photoQaUiTranslations=mapOf(
+    "تغطية عينة الصور — شروط المراجعة" to arrayOf(
+        "Photo sample coverage — review prerequisites",
+        "Copertura del campione fotografico — requisiti di revisione",
+        "Couverture des échantillons photo — conditions de révision",
+        "Cobertura de fotos — requisitos de revisión"),
+    "العدد والتوزيع الأولي مكتملان — يلزم تحقق بشري مستقل." to arrayOf(
+        "Minimum counts and class balance met — independent human review is still required.",
+        "Numero e distribuzione minimi raggiunti — serve una revisione umana indipendente.",
+        "Effectifs et répartition suffisants — une vérification humaine indépendante reste nécessaire.",
+        "Cantidad y distribución mínimas completas — aún se necesita revisión humana independiente."),
+    "العينة لم تستوفِ الحد الأدنى من التنوع بعد." to arrayOf(
+        "The sample does not yet meet minimum diversity requirements.",
+        "Il campione non soddisfa ancora la diversità minima.",
+        "L'échantillon ne satisfait pas encore aux exigences de diversité.",
+        "La muestra aún no cumple los requisitos mínimos de diversidad."),
+    "اكتمال الأعداد لا يثبت دقة التعرف. لازم مراجعة الصور بواسطة بشر، ومنع تكرارها، وتنوع الإضاءة والأجهزة. لا تخزن أداة القياس الصور ولا بصماتها." to arrayOf(
+        "Enough samples do not prove recognition accuracy. Human reviewers must check labels, duplicates, lighting and devices. The lab stores neither images nor fingerprints.",
+        "Numeri sufficienti non provano la precisione. Servono revisione umana, verifica duplicati e varietà di luci e dispositivi. Nessuna foto o impronta viene salvata.",
+        "Les effectifs ne prouvent pas la précision. Il faut vérifier les étiquettes, doublons et conditions de prise de vue. Ni photos ni empreintes ne sont conservées.",
+        "Cumplir los mínimos no demuestra precisión. Se necesita revisar etiquetas, duplicados e iluminación y dispositivos. No se guardan fotos ni huellas."),
     "مختبر دقة صور الأكل — اختبار اختياري" to arrayOf(
         "Food photo accuracy lab — optional", "Test di precisione delle foto dei cibi", "Laboratoire photo alimentaire — facultatif", "Prueba de fotos de comida — opcional"),
     "اختار اسم الأكل الصحيح قبل فتح الصورة. ميزاني هيحللها محليًا باستخدام نفس نموذج الوجبات، من غير حفظ الصورة أو إضافة وجبة." to arrayOf(

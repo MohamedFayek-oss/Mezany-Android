@@ -183,6 +183,19 @@ internal fun PhotoQaLab() {
             }
         }
         Hint("الأرقام وصفية للصور المختبرة بهذا الإصدار فقط، وليست مقياسًا عامًا لدقة AI. لا نعتمد الدقة قبل مراجعة عينة مستقلة ومتنوعة من الصور الفعلية.")
+        HorizontalDivider()
+        Text("تغطية عينة الصور — شروط المراجعة",
+            style=MaterialTheme.typography.titleMedium)
+        val coverage=photoQaCoverage(samples)
+        if(coverage.meetsMinimumCounts) {
+            Text("العدد والتوزيع الأولي مكتملان — يلزم تحقق بشري مستقل.")
+        } else {
+            Text("العينة لم تستوفِ الحد الأدنى من التنوع بعد.")
+            coverage.blockers.take(10).forEach { blocker ->
+                Hint("• "+blocker)
+            }
+        }
+        Hint("اكتمال الأعداد لا يثبت دقة التعرف. لازم مراجعة الصور بواسطة بشر، ومنع تكرارها، وتنوع الإضاءة والأجهزة. لا تخزن أداة القياس الصور ولا بصماتها.")
         if(samples.isNotEmpty()) {
             OutlinedButton(onClick={
                 pendingCsv=photoQaCsv(samples)
