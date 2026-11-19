@@ -65,7 +65,7 @@ conn.close()
 PY
 
 # Copy the seeded original-schema database into the old app sandbox.
-adb shell -T run-as "$PKG" sh -c 'cat > /data/user/0/com.example.mezany/databases/mezany_local.db' < baseline.db
+adb shell -T "run-as $PKG sh -c 'cat > databases/mezany_local.db'" < baseline.db
 adb exec-out run-as "$PKG" cat databases/mezany_local.db > before-update.db
 cmp baseline.db before-update.db
 
