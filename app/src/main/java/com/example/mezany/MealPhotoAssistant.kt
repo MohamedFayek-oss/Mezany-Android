@@ -28,13 +28,13 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 
-private data class MealPhotoPreview(
+internal data class MealPhotoPreview(
     val bitmap:Bitmap,
     val detectedLabels:List<Pair<String,Float>>
 )
 
 /** ML Kit bundled model: no cloud requests; no photo storage. */
-private suspend fun classifyFoodPhoto(
+internal suspend fun classifyFoodPhoto(
     context:android.content.Context,uri:Uri
 ):MealPhotoPreview {
     val bitmap=withContext(Dispatchers.IO) {
