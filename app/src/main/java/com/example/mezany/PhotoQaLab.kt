@@ -46,7 +46,7 @@ internal fun PhotoQaLab() {
             try {
                 context.contentResolver.openOutputStream(destination)?.use {
                     it.write(data.toByteArray(Charsets.UTF_8))
-                } ?: error("تعذر فتح ملف التقرير")
+                } ?: throw IllegalStateException("تعذر فتح ملف التقرير")
             } catch(e:Exception) {
                 error="فشل تصدير التقرير: "+(e.localizedMessage?:"مشكلة تخزين")
             }
