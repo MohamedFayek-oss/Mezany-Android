@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -76,9 +78,11 @@ internal fun SettingsScreen(
                 context.contentResolver.openFileDescriptor(uri,"r")?.use{descriptor->
                     require(descriptor.statSize<=50_000_000 || descriptor.statSize==-1L){"ملف أكبر من الحد المسموح"}
                 }
-                val encrypted=context.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر فتح الملف")
-                require(encrypted.size<50_000_000){"النسخة أكبر من الحد المسموح"}
+                val encrypted=context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BackupImportGuard.readBounded(stream)
+                } ?: error("تعذر فتح الملف")
                 val pw=restorePassword.toCharArray()
+                restorePassword="" // Do not retain attempted backup passwords after submission.
                 val plaintext=try{BackupCrypto.decrypt(encrypted,pw)}finally{pw.fill('\u0000')}
                 val json=JSONObject(String(plaintext,Charsets.UTF_8))
                 pendingDescription=db.backupPreview(json)
@@ -93,15 +97,17 @@ internal fun SettingsScreen(
         Hint("تغيير لغة الواجهة")
         Column(verticalArrangement=Arrangement.spacedBy(2.dp)) {
             availableLanguages.forEach { option ->
-                Row(Modifier.fillMaxWidth(),
-                    verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
-                    RadioButton(
+                // The whole row is one accessible radio choice (no duplicate tap targets).
+                Row(
+                    Modifier.fillMaxWidth().selectable(
                         selected=language==option.code,
-                        onClick={onLanguageChange(option.code)}
-                    )
-                    TextButton(onClick={onLanguageChange(option.code)}) {
-                        Text(option.label)
-                    }
+                        onClick={onLanguageChange(option.code)},
+                        role=Role.RadioButton
+                    ),
+                    verticalAlignment=androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    RadioButton(selected=language==option.code,onClick=null)
+                    Text(option.label,modifier=Modifier.padding(start=8.dp))
                 }
             }
         }
@@ -168,7 +174,8 @@ internal fun SettingsScreen(
         OutlinedTextField(value=restorePassword,onValueChange={restorePassword=it},label={Text("كلمة مرور النسخة المحفوظة")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
         OutlinedButton(enabled=restorePassword.isNotBlank(),onClick={openFile.launch(arrayOf("application/octet-stream","application/json","*/*"))}){Text("اختر ملف النسخة للتحقق منه")}
         if(pendingRestore!=null){
-            Text("محتويات النسخة: $pendingDescription")
+            Text("محتويات النسخة:")
+            Text(pendingDescription)
             Text("راجع جيدًا: العملية ستستبدل بيانات التطبيق الحالية ولا تدمجها.",color=MaterialTheme.colorScheme.error)
             Button(onClick={
                 try {

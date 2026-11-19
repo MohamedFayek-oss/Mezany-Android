@@ -497,12 +497,21 @@ private val photoQaUiTranslations=mapOf(
         "Évaluation seule : catégories, suggestions et durées, sans photos ni données personnelles.",
         "Solo evaluación: etiquetas, sugerencias y tiempos; sin fotos ni datos personales.")
 )
+private val finishQaUiTranslations=mapOf(
+    "يُستخدم BMR القادم من Health Connect تلقائيًا عند وصوله. الرقم اليدوي احتياطي فقط إذا لم تصل قراءة BMR من الميزان. التقدير القديم 1551 غير معتمد تلقائيًا." to arrayOf(
+        "Health Connect BMR is used automatically when available. Manual BMR is only a fallback when the scale provides no reading. The old 1551 estimate is never applied automatically.",
+        "Il BMR di Health Connect viene usato se disponibile. Il valore manuale è solo di riserva quando manca la misura della bilancia. La vecchia stima 1551 non è applicata automaticamente.",
+        "Le BMR de Health Connect est utilisé quand il est disponible. La valeur manuelle ne sert qu'en l'absence de mesure de la balance. L'ancienne estimation 1551 n'est pas appliquée automatiquement.",
+        "Se usa el BMR de Health Connect si está disponible. El valor manual solo se utiliza cuando no hay medición de la báscula. La estimación antigua de 1551 no se aplica automáticamente."),
+    "محتويات النسخة:" to arrayOf(
+        "Backup contents:", "Contenuto del backup:", "Contenu de la sauvegarde :", "Contenido de la copia:")
+)
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
-    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text])?.let{return it[idx]}
+    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
     val prefixes=listOf(
         "مصدر القيمة: " to arrayOf("Source: ","Fonte: ","Source : ","Fuente: "),
