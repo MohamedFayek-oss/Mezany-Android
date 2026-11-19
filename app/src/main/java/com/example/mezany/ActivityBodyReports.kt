@@ -123,11 +123,12 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
         if(measurements.isEmpty())Hint("لم تسجل قياسات بعد.")
         val newest=measurements.firstOrNull()
         measurements.forEach {m->
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                Text("${m.date}: ${number(m.weight)} كجم",modifier=Modifier.weight(1f))
-                if(newest?.id!=m.id)TextButton(onClick={comparisonId=m.id}){Text("قارن")}
-                TextButton(onClick={db.deleteMeasurement(m.id);bump()}){Text("حذف")}
-            }
+            MeasurementRecordActions(
+                summary="${m.date}: ${number(m.weight)} كجم",
+                canCompare=newest?.id!=m.id,
+                onCompare={comparisonId=m.id},
+                onDelete={db.deleteMeasurement(m.id);bump()}
+            )
         }
         val old=measurements.firstOrNull{it.id==comparisonId}
         if(newest!=null && old!=null) {
@@ -187,11 +188,11 @@ internal fun ReportsScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(Stri
         else -> "راجع اتجاه الوزن والقياسات مع نشاط الساعة من Health Connect قبل تغيير أي هدف."
     }
     SectionTitle("تقاريري", "تقرير محلي — بدون إشعارات أو AI سحابي")
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-        OutlinedButton(onClick={month=ym.minusMonths(1).toString()}){Text("شهر سابق")}
-        Text(month,modifier=Modifier.padding(top=12.dp))
-        OutlinedButton(onClick={month=ym.plusMonths(1).toString()}){Text("التالي")}
-    }
+    ReportMonthNavigation(
+        month=month,
+        onPrevious={month=ym.minusMonths(1).toString()},
+        onNext={month=ym.plusMonths(1).toString()}
+    )
     InfoCard(if(monthFinished)"تقرير الشهر المنتهي" else "لوحة الشهر الجاري") {
         LabeledNumber("أيام الطعام المكتملة", "${complete.size}","من ${ym.lengthOfMonth()} يومًا")
         Text("أيام فيها وجبات مسجلة: ${daily.size}")
