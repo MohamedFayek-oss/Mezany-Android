@@ -387,6 +387,7 @@ internal fun BrandActivityPanel(
                     }
                 }
                 Hint(HealthSnapshotCache.summary(context))
+                Hint(HealthSnapshotCache.backgroundSummary(context))
                 HealthSnapshotCache.activitySummary(context)?.let {
                     Hint(it + " — قد تكون أقدم من القراءة المباشرة")
                 }
