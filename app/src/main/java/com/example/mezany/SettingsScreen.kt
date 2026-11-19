@@ -82,6 +82,7 @@ internal fun SettingsScreen(
                     BackupImportGuard.readBounded(stream)
                 } ?: error("تعذر فتح الملف")
                 val pw=restorePassword.toCharArray()
+                restorePassword="" // Do not retain attempted backup passwords after submission.
                 val plaintext=try{BackupCrypto.decrypt(encrypted,pw)}finally{pw.fill('\u0000')}
                 val json=JSONObject(String(plaintext,Charsets.UTF_8))
                 pendingDescription=db.backupPreview(json)
@@ -173,7 +174,8 @@ internal fun SettingsScreen(
         OutlinedTextField(value=restorePassword,onValueChange={restorePassword=it},label={Text("كلمة مرور النسخة المحفوظة")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
         OutlinedButton(enabled=restorePassword.isNotBlank(),onClick={openFile.launch(arrayOf("application/octet-stream","application/json","*/*"))}){Text("اختر ملف النسخة للتحقق منه")}
         if(pendingRestore!=null){
-            Text("محتويات النسخة: $pendingDescription")
+            Text("محتويات النسخة:")
+            Text(pendingDescription)
             Text("راجع جيدًا: العملية ستستبدل بيانات التطبيق الحالية ولا تدمجها.",color=MaterialTheme.colorScheme.error)
             Button(onClick={
                 try {
