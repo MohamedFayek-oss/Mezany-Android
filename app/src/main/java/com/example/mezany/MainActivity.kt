@@ -105,13 +105,16 @@ private fun MezanyApp() {
                             Triple("reports",R.drawable.nav_reports,"تقاريري")
                         )
                         tabs.forEach { (id,iconId,label)->
+                            val tabLabel: @Composable () -> Unit = {
+                                Text(label,maxLines=1)
+                            }
                             NavigationBarItem(
                                 selected=screen==id,
                                 onClick={screen=id},
                                 icon={ Icon(painter=painterResource(iconId),
                                     contentDescription=translateUi(label,language),
                                     modifier=Modifier.size(24.dp),tint=Color.Unspecified) },
-                                label=if(layout.iconOnlyNavigation) null else @Composable { Text(label,maxLines=1) },
+                                label=if(layout.iconOnlyNavigation) null else tabLabel,
                                 alwaysShowLabel=!layout.iconOnlyNavigation,
                                 colors=NavigationBarItemDefaults.colors(
                                     selectedIconColor=MaterialTheme.colorScheme.primary,
