@@ -219,6 +219,7 @@ internal class AppDatabase(
     fun deleteMeasurement(id:Long) { writableDatabase.delete("measurements","id=?",arrayOf(id.toString())) }
     fun setting(key:String):String?=select("SELECT value FROM settings WHERE key=?",arrayOf(key)){it.text("value")}.firstOrNull()
     fun setSetting(key:String,value:String) {writableDatabase.insertWithOnConflict("settings",null,values("key" to key,"value" to value),SQLiteDatabase.CONFLICT_REPLACE)}
+    fun deleteSetting(key:String) { writableDatabase.delete("settings","key=?",arrayOf(key)) }
     fun decisions(ym:YearMonth):List<PlanDecision> = select("SELECT * FROM plan_decisions WHERE month=? ORDER BY id DESC",arrayOf(ym.toString())) {PlanDecision(it.long("id"),it.text("month"),it.text("proposal"),it.text("status"))}
     fun saveDecision(month:String,proposal:String,status:String) {YearMonth.parse(month);require(status in listOf("موافقة للمراجعة","تأجيل","رفض")); writableDatabase.insertOrThrow("plan_decisions",null,values("month" to month,"proposal" to proposal,"status" to status))}
 
@@ -282,6 +283,12 @@ internal class AppDatabase(
                     "batches" -> listOf("cooked_grams","total_kcal","total_protein")
                     "measurements" -> listOf("weight","body_fat","waist","navel","chest","hips","arm","thigh")
                     else -> emptyList()
+                }
+                if(table=="settings" && obj.getString("key")==NationalityProfile.KEY) {
+                    require(obj.get("value") is String) {"جنسية غير صالحة في النسخة"}
+                    require(NationalityProfile.normalize(obj.getString("value"))!=null) {
+                        "الجنسية في النسخة لا يمكن أن تكون فارغة"
+                    }
                 }
                 for(col in numericCols) {
                     if(obj.isNull(col))continue
