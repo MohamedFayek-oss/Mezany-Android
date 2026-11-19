@@ -38,6 +38,29 @@ internal fun foodSearchFromImageLabel(raw:String):String? {
             "fish cake","pasta salad","potato salad","fruit cake"
         ).any { label.contains(it) }) return null
 
+    // Only *explicitly named* Egyptian dishes are mapped to local catalog
+    // searches. General "rice", "pasta" or "vegetable" labels cannot prove
+    // that a photo shows koshari, mahshi, falafel or molokhia.
+    val namedDish=when {
+        tokens.any { it in setOf("koshari","koshary","kosharee") } -> "كشري"
+        tokens.any { it in setOf("molokhia","molokhiya","molokheya") } -> "ملوخية"
+        tokens.any { it in setOf("falafel","taameya","taamiya") } -> "فلافل"
+        tokens.contains("mahshi") -> "محشي"
+        tokens.contains("kofta") -> "كفتة"
+        tokens.contains("fatta") -> "فتة"
+        tokens.containsAll(setOf("ful","medames")) ||
+            tokens.containsAll(setOf("foul","medames")) -> "فول"
+        tokens.containsAll(setOf("stuffed","grape","leaves")) -> "ورق عنب"
+        tokens.containsAll(setOf("stuffed","cabbage")) -> "محشي كرنب"
+        tokens.containsAll(setOf("stuffed","zucchini")) -> "محشي كوسة"
+        else -> null
+    }
+    if(namedDish!=null) {
+        // "falafel sandwich" must not be treated as plain falafel.
+        if(tokens.any { it in setOf("sandwich","burger","wrap","pizza") }) return null
+        return namedDish
+    }
+
     val classes=listOfNotNull(
         "رز".takeIf { tokens.contains("rice") },
         "مكرونة".takeIf { tokens.any { it in setOf("pasta","spaghetti","noodle","noodles","macaroni") } },
