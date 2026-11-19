@@ -136,7 +136,7 @@ internal fun PhotoQaLab() {
             HorizontalDivider()
             Text("نتيجة العينة — قبل الحفظ",style=MaterialTheme.typography.titleMedium)
             Text("التصنيف المرجعي: "+PhotoQaTruth.display(item.truth))
-            Text("اقتراحات النموذج: "+
+            Text("كلمات البحث المستنتجة من تصنيف الصورة: "+
                 (item.suggested.take(3).joinToString("، ").ifBlank { "لا توجد اقتراحات" }))
             Text("زمن التحليل: "+item.elapsedMs+" مللي ثانية")
             Hint("دي نتيجة تجريبية وليست سعرات أو تأكيد أن الطبق اتعرف. لا تُضاف لليوميات.")
@@ -160,14 +160,19 @@ internal fun PhotoQaLab() {
         val score=photoQaScore(samples)
         HorizontalDivider()
         Text("تقرير الاختبارات المحلية",style=MaterialTheme.typography.titleMedium)
-        Text("العينات المسجلة: "+score.total+" / 200 مستهدف مبدئي")
+        Text("العينات المحفوظة: "+samples.size+" / 500 حد أقصى")
+        Text("العينات المطابقة لإصدار قواعد التحليل الحالي: "+score.total+
+            " / 200 مستهدف مبدئي")
+        if(samples.size>score.total)
+            Hint("توجد "+(samples.size-score.total)+
+                " عينات من إصدار سابق، محفوظة للتصدير لكنها مستبعدة من نسب الإصدار الحالي.")
         Text("صور الطعام المعلومة: "+score.knownFoodCount+
             " | الصور السلبية أو الملتبسة: "+score.negativeCount)
         val top1=score.top1Rate?.let{number(it*100,1)+"%"}?:"—"
         val top3=score.top3Rate?.let{number(it*100,1)+"%"}?:"—"
         val falseRate=score.negativeFalseSuggestionRate
             ?.let{number(it*100,1)+"%"}?:"—"
-        Text("Top-1: $top1 | Top-3: $top3")
+        Text("Top-1: $top1 | Top-3: $top3 (كلمات البحث، ليست أسماء أطباق مؤكدة)")
         Text("اقتراحات مضللة للصور السلبية: $falseRate")
         Text("امتناع النموذج عن الاقتراح: "+
             (score.abstentionRate?.let{number(it*100,1)+"%"}?:"—"))
@@ -177,7 +182,7 @@ internal fun PhotoQaLab() {
                 Text(dish+": "+counts.second+" صحيحة ضمن أول 3 / "+counts.first+" عينة")
             }
         }
-        Hint("الأرقام وصفية للصور المختبرة هنا فقط، وليست مقياسًا عامًا لدقة AI. لا نعتمد الدقة قبل مراجعة عينة مستقلة ومتنوعة من الصور الفعلية.")
+        Hint("الأرقام وصفية للصور المختبرة بهذا الإصدار فقط، وليست مقياسًا عامًا لدقة AI. لا نعتمد الدقة قبل مراجعة عينة مستقلة ومتنوعة من الصور الفعلية.")
         if(samples.isNotEmpty()) {
             OutlinedButton(onClick={
                 pendingCsv=photoQaCsv(samples)
