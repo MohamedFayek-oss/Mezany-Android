@@ -53,6 +53,8 @@ internal fun parseNumber(text: String):Double? {
 private fun MezanyApp() {
     val context = LocalContext.current
     val db = remember { AppDatabase(context) }
+    // Release the SQLite helper when the Activity composition is destroyed.
+    DisposableEffect(db) { onDispose { db.close() } }
     var screen by rememberSaveable { mutableStateOf("home") }
     val screenStateHolder = rememberSaveableStateHolder()
     var day by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
