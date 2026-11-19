@@ -413,12 +413,54 @@ private val nationalityUiTranslations=mapOf(
         "• La nationalité est facultative, ne définit pas la cuisine et n’est pas envoyée à l’IA ; elle figure seulement dans vos sauvegardes chiffrées.",
         "• La nacionalidad es opcional, no define la cocina ni se envía a IA; solo aparece en copias cifradas que creas.")
 )
+private val photoQaUiTranslations=mapOf(
+    "مختبر دقة صور الأكل — اختبار اختياري" to arrayOf(
+        "Food photo accuracy lab — optional", "Test di precisione delle foto dei cibi", "Laboratoire photo alimentaire — facultatif", "Prueba de fotos de comida — opcional"),
+    "اختار اسم الأكل الصحيح قبل فتح الصورة. ميزاني هيحللها محليًا باستخدام نفس نموذج الوجبات، من غير حفظ الصورة أو إضافة وجبة." to arrayOf(
+        "Choose the correct food before opening its photo. On-device classification; no image or meal saved.",
+        "Scegli il cibo corretto prima della foto. Analisi locale; nessuna foto o pasto salvato.",
+        "Choisissez le plat exact avant sa photo. Analyse locale, sans enregistrer la photo ou le repas.",
+        "Elige el alimento correcto antes de la foto. Análisis local, sin guardar fotos ni comidas."),
+    "لا تستخدم صورة شخص أو بيانات خاصة. اختر صورًا تملك حق اختبارها، ولا تكرر نفس الصورة في التقييم." to arrayOf(
+        "Do not use personal photos. Test only images you have rights to use; avoid duplicates.",
+        "Non usare foto personali. Usa immagini autorizzate, senza duplicati.",
+        "Évitez les photos personnelles. Utilisez des images autorisées et sans doublons.",
+        "No uses fotos personales. Usa imágenes autorizadas sin duplicados."),
+    "حدد التصنيف الصحيح قبل الصورة" to arrayOf(
+        "Select the reference label first", "Scegli prima l'etichetta corretta", "Sélectionnez d'abord la catégorie correcte", "Selecciona primero la categoría correcta"),
+    "اختيار صورة اختبار من المعرض" to arrayOf(
+        "Choose test photo from gallery", "Scegli una foto dalla galleria", "Choisir une photo de la galerie", "Elegir foto de la galería"),
+    "تصوير عينة اختبار بالكاميرا" to arrayOf(
+        "Take a test photo", "Scatta una foto di prova", "Prendre une photo de test", "Tomar foto de prueba"),
+    "جاري اختبار الصورة على الجهاز..." to arrayOf(
+        "Evaluating photo on device...", "Analisi locale in corso...", "Analyse locale de la photo...", "Analizando foto en el dispositivo..."),
+    "نتيجة العينة — قبل الحفظ" to arrayOf(
+        "Sample result — not saved", "Risultato — non salvato", "Résultat — non enregistré", "Resultado — sin guardar"),
+    "حفظ نتيجة الاختبار فقط" to arrayOf(
+        "Save QA result only", "Salva solo il risultato", "Enregistrer seulement le résultat", "Guardar solo el resultado"),
+    "إلغاء نتيجة العينة" to arrayOf(
+        "Discard sample result", "Scarta il risultato", "Ignorer ce résultat", "Descartar resultado"),
+    "تقرير الاختبارات المحلية" to arrayOf(
+        "Local evaluation report", "Rapporto delle prove locali", "Rapport des tests locaux", "Informe de pruebas locales"),
+    "مسح نتائج المختبر" to arrayOf(
+        "Clear QA results", "Cancella risultati del test", "Effacer les résultats", "Borrar resultados"),
+    "تأكيد مسح نتائج المختبر" to arrayOf(
+        "Confirm clearing QA results", "Conferma cancellazione", "Confirmer la suppression", "Confirmar eliminación"),
+    "إلغاء المسح" to arrayOf(
+        "Cancel clearing", "Annulla cancellazione", "Annuler la suppression", "Cancelar eliminación"),
+    "الصورة ليست لطعام" to arrayOf(
+        "Not food", "Non è cibo", "Pas de nourriture", "No es comida"),
+    "الصورة ملتبسة / لا يمكن تحديد الأكل" to arrayOf(
+        "Ambiguous / unknown food", "Cibo ambiguo / sconosciuto", "Plat ambigu / inconnu", "Comida ambigua / desconocida"),
+    "لا توجد اقتراحات" to arrayOf(
+        "No suggestions", "Nessun suggerimento", "Aucune suggestion", "Sin sugerencias")
+)
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
-    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text])?.let{return it[idx]}
+    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
     val prefixes=listOf(
         "مصدر القيمة: " to arrayOf("Source: ","Fonte: ","Source : ","Fuente: "),
