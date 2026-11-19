@@ -63,6 +63,17 @@ class UiLocalizationTest {
                 assertNotEquals("Missing $lang translation for $key",key,translateUi(key,lang))
     }
 
+    @Test fun finishQualitySafetyMessagesTranslateWithoutChangingData() {
+        val safetyText="يُستخدم BMR القادم من Health Connect تلقائيًا عند وصوله. الرقم اليدوي احتياطي فقط إذا لم تصل قراءة BMR من الميزان. التقدير القديم 1551 غير معتمد تلقائيًا."
+        for(lang in listOf("en","it","fr","es")) {
+            assertNotEquals("BMR guidance untranslated: $lang",safetyText,translateUi(safetyText,lang))
+            assertNotEquals("Backup preview untranslated: $lang","محتويات النسخة:",translateUi("محتويات النسخة:",lang))
+        }
+        // Backup contents are user records and must not be machine-translated.
+        val saved="2026-11-19: فول بالزيت — 130 سعرة"
+        assertEquals(saved,translateUi(saved,"en"))
+    }
+
     @Test fun fallbackKeepsUntranslatedOrUserTextExactly() {
         val personValue="الطعام الذي سجلته اليوم: 250"
         assertEquals(personValue,translateUi(personValue,"fr"))
