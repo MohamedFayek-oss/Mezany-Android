@@ -125,6 +125,7 @@ internal fun SettingsScreen(
             bump();notify("تم تحديث الإعدادات بموافقتك")
         }){Text("حفظ الأهداف والتقديرات")}
     }
+    PhotoQaLab()
     InfoCard("نسخة احتياطية يدوية مشفرة"){
         Hint("تشمل الأطعمة والوجبات والحلل والنشاط والقياسات والتقارير وقرارات الخطط، ولا تشمل صور الجسم. النسخة لا تذهب للسحابة تلقائيًا.")
         OutlinedTextField(value=password,onValueChange={password=it},label={Text("كلمة مرور النسخة الجديدة (10 أحرف على الأقل)")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
