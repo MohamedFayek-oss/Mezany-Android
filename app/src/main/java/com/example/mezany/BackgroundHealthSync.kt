@@ -66,6 +66,30 @@ internal object HealthSnapshotCache {
         // Source data stays in Health Connect; this copy is a last-known local snapshot only.
     }
 
+    /**
+     * Only WorkManager writes this audit timestamp. Foreground refreshes do not
+     * masquerade as completed background reads. No medical data is logged.
+     */
+    fun recordBackgroundAttempt(context:Context,hadData:Boolean) {
+        val now=System.currentTimeMillis()
+        val editor=prefs(context).edit().putLong("background_attempt_at",now)
+        if(hadData) editor.putLong("background_data_at",now)
+        editor.apply()
+    }
+
+    fun backgroundSummary(context:Context):String {
+        val p=prefs(context)
+        val attempt=p.getLong("background_attempt_at",0L)
+        if(attempt<=0L) return "لم تُسجل محاولة مزامنة خلفية بعد."
+        val format=java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+            .withZone(java.time.ZoneId.systemDefault())
+        val lastAttempt=format.format(Instant.ofEpochMilli(attempt))
+        val data=p.getLong("background_data_at",0L)
+        return if(data<=0L) "آخر محاولة خلفية: $lastAttempt — دون بيانات جديدة مؤكدة"
+        else "آخر محاولة خلفية: $lastAttempt | آخر قراءة بها بيانات: "+
+            format.format(Instant.ofEpochMilli(data))
+    }
+
     fun activitySummary(context: Context): String? {
         val p=prefs(context)
         val day=p.getString("activity_day",null) ?: return null
@@ -150,6 +174,16 @@ internal object HealthBackgroundSync {
     }
 }
 
+/**
+ * In a mixed-permission state, one source can succeed while another fails.
+ * Persist successful read-only snapshots but retry a transient failure up to
+ * two times per WorkManager cycle, never creating a manual activity entry.
+ */
+internal fun shouldRetryBackgroundHealthRead(
+    activity:HealthUiState, scale:ScaleState, runAttempt:Int
+):Boolean = runAttempt<2 &&
+    (activity is HealthUiState.Failed || scale is ScaleState.Failed)
+
 internal class HealthBackgroundWorker(
     appContext: Context,
     params: WorkerParameters
@@ -165,7 +199,12 @@ internal class HealthBackgroundWorker(
             val scale=ScaleReader.load(context)
             if (scale is ScaleState.Ready)
                 HealthSnapshotCache.saveScale(context,scale.data)
-            if (health is HealthUiState.Failed && scale is ScaleState.Failed)
+            HealthSnapshotCache.recordBackgroundAttempt(
+                context,
+                (health as? HealthUiState.Ready)?.day?.hasData == true ||
+                    (scale as? ScaleState.Ready)?.data?.hasData == true
+            )
+            if (shouldRetryBackgroundHealthRead(health,scale,runAttemptCount))
                 Result.retry()
             else Result.success()
         } catch (_: SecurityException) {
