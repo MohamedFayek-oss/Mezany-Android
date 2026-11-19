@@ -143,6 +143,31 @@ private fun GoalChip(title:String,value:String,tint:Color,modifier:Modifier=Modi
 }
 
 @Composable
+private fun WeightGoalRing(weight:Double?,modifier:Modifier=Modifier) {
+    Box(modifier,contentAlignment=Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke=11.dp.toPx()
+            drawCircle(Mint,radius=(size.minDimension-stroke)/2,style=Stroke(stroke))
+            // Decorative ring, not an invented percentage of weight progress.
+            drawArc(Emerald,startAngle=-90f,sweepAngle=255f,
+                useCenter=false,style=Stroke(stroke),
+                topLeft=Offset(stroke/2,stroke/2),
+                size=androidx.compose.ui.geometry.Size(
+                    size.width-stroke,size.height-stroke))
+        }
+        Column(horizontalAlignment=Alignment.CenterHorizontally) {
+            Icon(painterResource(R.drawable.nav_body),null,tint=Emerald,
+                modifier=Modifier.size(25.dp))
+            Text(weight?.let{number(it,1)}?:"—",
+                style=MaterialTheme.typography.headlineMedium,
+                fontWeight=FontWeight.Bold,color=Forest)
+            Text("وزنك الحالي / كجم",style=MaterialTheme.typography.labelSmall,
+                color=Ink,textAlign=TextAlign.Center)
+        }
+    }
+}
+
+@Composable
 private fun DayPickerRow(day:String,onDate:(String)->Unit,modifier:Modifier=Modifier) {
     Row(modifier,verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.SpaceBetween) {
@@ -205,37 +230,32 @@ internal fun BrandHomeScreen(
             verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text("هدف الوزن",style=MaterialTheme.typography.titleMedium,
                 fontWeight=FontWeight.Bold,color=Forest)
-            Row(Modifier.fillMaxWidth(),
-                verticalAlignment=Alignment.CenterVertically,
-                horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-                GoalChip("المتبقي",distanceToGoal?.let{number(it,1)}?:"—",
-                    Emerald,Modifier.weight(0.8f))
-                Box(Modifier.weight(1.5f).aspectRatio(1f),
-                    contentAlignment=Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val stroke=11.dp.toPx()
-                        drawCircle(Mint,radius=(size.minDimension-stroke)/2,
-                            style=Stroke(stroke))
-                        // Decorative open ring, not an invented percentage of weight loss.
-                        drawArc(Emerald,startAngle=-90f,sweepAngle=255f,
-                            useCenter=false,style=Stroke(stroke),
-                            topLeft=Offset(stroke/2,stroke/2),
-                            size=androidx.compose.ui.geometry.Size(
-                                size.width-stroke,size.height-stroke))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val compact=mobileLayout(maxWidth.value,LocalDensity.current.fontScale)
+                    .stackedSummaryTiles
+                if(compact) {
+                    Column(Modifier.fillMaxWidth(),
+                        horizontalAlignment=Alignment.CenterHorizontally,
+                        verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        WeightGoalRing(weight,Modifier.size(184.dp))
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            GoalChip("المتبقي",distanceToGoal?.let{number(it,1)}?:"—",
+                                Emerald,Modifier.weight(1f))
+                            GoalChip("الهدف",goal?.let{number(it,1)}?:"—",
+                                Gold,Modifier.weight(1f))
+                        }
                     }
-                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                        Icon(painterResource(R.drawable.nav_body),null,tint=Emerald,
-                            modifier=Modifier.size(25.dp))
-                        Text(weight?.let{number(it,1)}?:"—",
-                            style=MaterialTheme.typography.headlineMedium,
-                            fontWeight=FontWeight.Bold,color=Forest)
-                        Text("وزنك الحالي / كجم",
-                            style=MaterialTheme.typography.labelSmall,color=Ink,
-                            textAlign=TextAlign.Center)
+                } else {
+                    Row(Modifier.fillMaxWidth(),
+                        verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                        GoalChip("المتبقي",distanceToGoal?.let{number(it,1)}?:"—",
+                            Emerald,Modifier.weight(0.8f))
+                        WeightGoalRing(weight,Modifier.weight(1.5f).aspectRatio(1f))
+                        GoalChip("الهدف",goal?.let{number(it,1)}?:"—",
+                            Gold,Modifier.weight(0.8f))
                     }
                 }
-                GoalChip("الهدف",goal?.let{number(it,1)}?:"—",
-                    Gold,Modifier.weight(0.8f))
             }
             Text(
                 if(weight==null) "أضف وزنك من «جسمي» لعرض تقدمك الحقيقي"
