@@ -53,6 +53,33 @@ class PhotoQaMetricsTest {
         assertEquals(.5,onlyNegatives.negativeFalseSuggestionRate!!,1e-9)
     }
 
+    @Test fun accuracyReportNeverCombinesDifferentModelOrMappingVersions() {
+        val old=PhotoQaSample("كشري",listOf("كشري"),150L,1795000000000L,
+            ruleVersion="legacy-mlkit-rule")
+        val current=sample("كشري","رز")
+        val currentNegative=sample(PhotoQaTruth.NOT_FOOD)
+        val input=listOf(old,current,currentNegative)
+
+        val currentReport=photoQaScore(input)
+        assertEquals(2,currentReport.total)
+        assertEquals(1,currentReport.knownFoodCount)
+        assertEquals(0,currentReport.top1Hits)
+        assertEquals(0,currentReport.top3Hits)
+        assertEquals(1,currentReport.negativeCount)
+        assertEquals(0.0,currentReport.top1Rate!!,1e-9)
+
+        val oldReport=photoQaScore(input,ruleVersion="legacy-mlkit-rule")
+        assertEquals(1,oldReport.total)
+        assertEquals(1,oldReport.top1Hits)
+        assertEquals(1.0,oldReport.top1Rate!!,1e-9)
+        assertNull(oldReport.negativeFalseSuggestionRate)
+
+        val unknown=photoQaScore(input,ruleVersion="no-such-version")
+        assertEquals(0,unknown.total)
+        assertNull(unknown.top1Rate)
+        assertNull(unknown.top3Rate)
+    }
+
     @Test fun rejectsUnreviewedInconsistentAndUnexpectedData() {
         fun rejected(block:()->Unit) {
             try {block();fail("Invalid QA sample should be rejected")}
