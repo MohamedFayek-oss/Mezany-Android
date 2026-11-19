@@ -88,13 +88,14 @@ internal object ScaleReader {
             val weights = if (weightPermission in permissions) {
                 val records = mutableListOf<WeightRecord>()
                 var token: String? = null
+                val seenTokens=mutableSetOf<String>()
                 do {
                     val response = client.readRecords(
                         ReadRecordsRequest(recordType = WeightRecord::class, timeRangeFilter = interval,
                             pageSize = 500, pageToken = token)
                     )
                     records.addAll(response.records)
-                    token = response.pageToken
+                    token = nextHealthPageToken(response.pageToken,response.records.size,seenTokens)
                 } while (token != null && records.size < 3000)
                 records.asSequence()
                     .filter { it.weight.inKilograms.isFinite() && it.weight.inKilograms > 0 }
@@ -107,13 +108,14 @@ internal object ScaleReader {
             val fat = if (fatPermission in permissions) {
                 val records = mutableListOf<BodyFatRecord>()
                 var token: String? = null
+                val seenTokens=mutableSetOf<String>()
                 do {
                     val response = client.readRecords(
                         ReadRecordsRequest(recordType = BodyFatRecord::class, timeRangeFilter = interval,
                             pageSize = 500, pageToken = token)
                     )
                     records.addAll(response.records)
-                    token = response.pageToken
+                    token = nextHealthPageToken(response.pageToken,response.records.size,seenTokens)
                 } while (token != null && records.size < 3000)
                 records.asSequence()
                     .filter { it.percentage.value.isFinite() && it.percentage.value in 0.0..100.0 }
@@ -125,13 +127,14 @@ internal object ScaleReader {
             val bmr = if (bmrPermission in permissions) {
                 val records = mutableListOf<BasalMetabolicRateRecord>()
                 var token: String? = null
+                val seenTokens=mutableSetOf<String>()
                 do {
                     val response = client.readRecords(
                         ReadRecordsRequest(recordType = BasalMetabolicRateRecord::class, timeRangeFilter = interval,
                             pageSize = 500, pageToken = token)
                     )
                     records.addAll(response.records)
-                    token = response.pageToken
+                    token = nextHealthPageToken(response.pageToken,response.records.size,seenTokens)
                 } while (token != null && records.size < 3000)
                 records.asSequence()
                     .filter { it.basalMetabolicRate.inKilocaloriesPerDay.isFinite() &&
