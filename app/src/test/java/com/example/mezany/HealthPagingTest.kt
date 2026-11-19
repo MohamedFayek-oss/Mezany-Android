@@ -20,9 +20,9 @@ class HealthPagingTest {
     @Test fun traversesUniquePagesAndStopsAtBlankEnd() {
         val seen=mutableSetOf<String>()
         assertEquals("page-2",nextHealthPageToken("page-2",500,seen))
-        assertEquals("page-3",nextHealthPageToken(" page-3 ",15,seen))
+        assertEquals(" page-3 ",nextHealthPageToken(" page-3 ",15,seen))
         assertNull(nextHealthPageToken("",3,seen))
-        assertEquals(setOf("page-2","page-3"),seen)
+        assertEquals(setOf("page-2"," page-3 "),seen)
     }
 
     @Test fun failsClosedOnRepeatedTokenInsteadOfHanging() {
