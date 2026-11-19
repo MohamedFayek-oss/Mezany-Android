@@ -161,6 +161,36 @@ class DatabaseIntegrationTest {
         assertEquals(1,db.meals(today).size)
     }
 
+    @Test fun namedEgyptianPhotoLabelsMapToRealFoodsWithoutLoggingOrNationalityBias() {
+        val expected=mapOf(
+            "Koshari" to "كشري",
+            "Falafel" to "فلافل",
+            "Molokhia" to "ملوخية",
+            "Mahshi" to "محشي",
+            "Stuffed grape leaves" to "ورق عنب",
+            "Kofta" to "كفتة"
+        )
+        val initialMeals=db.meals(today).size
+        for((label,query) in expected) {
+            assertEquals(query,foodSearchFromImageLabel(label))
+            val results=suggestedFoodsFromPhoto(listOf(label to .85f),db::foods)
+            assertTrue("Catalog missing label: $label => $query",results.isNotEmpty())
+            assertTrue("Photo results must be from catalog",results.all{it.name.isNotBlank()})
+            assertEquals("Photo suggestions must never save meals",initialMeals,db.meals(today).size)
+        }
+
+        val candidates=suggestedFoodsFromPhoto(listOf("Koshari" to .9f),db::foods)
+        db.setSetting(NationalityProfile.KEY,"مصري")
+        assertEquals(candidates.map{it.id},
+            suggestedFoodsFromPhoto(listOf("Koshari" to .9f),db::foods).map{it.id})
+        db.setSetting(NationalityProfile.KEY,"إيطالي")
+        assertEquals(candidates.map{it.id},
+            suggestedFoodsFromPhoto(listOf("Koshari" to .9f),db::foods).map{it.id})
+        assertTrue(suggestedFoodsFromPhoto(
+            listOf("Koshari" to .54f,"Eggplant" to .99f),db::foods).isEmpty())
+        assertEquals(initialMeals,db.meals(today).size)
+    }
+
     @Test fun nationalityIsOptionalPersistsAndRoundTripsEncryptedBackupPayload() {
         val key=NationalityProfile.KEY
         assertNull(db.setting(key))
