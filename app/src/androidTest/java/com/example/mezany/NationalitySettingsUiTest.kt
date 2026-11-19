@@ -43,10 +43,11 @@ class NationalitySettingsUiTest {
         }
 
         val context=ApplicationProvider.getApplicationContext<android.content.Context>()
-        AppDatabase(context).use { db ->
-            assertEquals("مصري، إيطالي",db.setting(NationalityProfile.KEY))
-            assertNull(db.setting("preferred_cuisine"))
-        }
+        val checked=AppDatabase(context)
+        try {
+            assertEquals("مصري، إيطالي",checked.setting(NationalityProfile.KEY))
+            assertNull(checked.setting("preferred_cuisine"))
+        } finally { checked.close() }
 
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("إعدادات").performClick()
@@ -55,9 +56,10 @@ class NationalitySettingsUiTest {
             compose.onNodeWithText("مسح الجنسية").performScrollTo().performClick()
         }
 
-        AppDatabase(context).use { db ->
-            assertNull(db.setting(NationalityProfile.KEY))
-            assertNull(db.setting("preferred_cuisine"))
-        }
+        val cleared=AppDatabase(context)
+        try {
+            assertNull(cleared.setting(NationalityProfile.KEY))
+            assertNull(cleared.setting("preferred_cuisine"))
+        } finally { cleared.close() }
     }
 }
