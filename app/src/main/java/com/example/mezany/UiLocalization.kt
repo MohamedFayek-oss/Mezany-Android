@@ -383,12 +383,42 @@ private val cameraUiTranslations=mapOf(
     "تصوير الجسم خلفي بالكاميرا" to arrayOf(
         "Take back-view body photo", "Fotografa il corpo da dietro", "Photographier le corps de dos", "Fotografiar el cuerpo por detrás")
 )
+private val nationalityUiTranslations=mapOf(
+    "الملف الشخصي — الجنسية (اختياري)" to arrayOf(
+        "Profile — nationality (optional)", "Profilo — nazionalità (facoltativa)", "Profil — nationalité (facultative)", "Perfil — nacionalidad (opcional)"),
+    "جنسية المستخدم (اختياري)" to arrayOf(
+        "Your nationality (optional)", "La tua nazionalità (facoltativa)", "Votre nationalité (facultative)", "Tu nacionalidad (opcional)"),
+    "مثال: مصري أو مصري، إيطالي" to arrayOf(
+        "Example: Egyptian or Egyptian, Italian", "Esempio: egiziana o egiziana, italiana", "Exemple : égyptienne ou égyptienne, italienne", "Ejemplo: egipcia o egipcia, italiana"),
+    "الجنسية هنا تخصك أنت، مش بلد المطبخ ولا نوع الأكل اللي بتفضله. مش هنستنتج منها أكلك." to arrayOf(
+        "Nationality describes you, not a cuisine or your food preference. We do not infer what you eat from it.",
+        "La nazionalità riguarda te, non la cucina o i tuoi gusti. Non deduciamo cosa mangi.",
+        "La nationalité vous décrit, pas votre cuisine ou vos goûts. Nous n’en déduisons pas vos repas.",
+        "Tu nacionalidad no define tu cocina ni tus gustos. No inferimos lo que comes."),
+    "اكتب جنسية مختصرة، بحد أقصى 80 حرفًا، ومن غير سطور جديدة." to arrayOf(
+        "Enter nationality in one line, maximum 80 characters.",
+        "Inserisci la nazionalità in una riga, massimo 80 caratteri.",
+        "Saisissez la nationalité sur une ligne, 80 caractères maximum.",
+        "Escribe la nacionalidad en una línea, máximo 80 caracteres."),
+    "حفظ الجنسية" to arrayOf("Save nationality", "Salva nazionalità", "Enregistrer la nationalité", "Guardar nacionalidad"),
+    "مسح الجنسية" to arrayOf("Clear nationality", "Cancella nazionalità", "Effacer la nationalité", "Borrar nacionalidad"),
+    "اختياري تمامًا. يُحفظ على جهازك وضمن النسخة الاحتياطية المشفرة فقط؛ لن يُرسل إلى AI أو يُستخدم لترشيح وجبات بدون موافقة منفصلة مستقبلًا." to arrayOf(
+        "Entirely optional. Stored locally and in your encrypted backup. Never sent to AI or used for food suggestions without separate future consent.",
+        "Facoltativo. Salvato sul dispositivo e nel backup cifrato. Mai inviato all’IA o usato per suggerire piatti senza consenso specifico.",
+        "Facultatif. Conservé sur l’appareil et dans la sauvegarde chiffrée. Jamais transmis à l’IA ou utilisé pour suggérer des plats sans accord.",
+        "Opcional. Guardado en el dispositivo y copia cifrada. Nunca enviado a IA ni usado para recomendar comidas sin otro consentimiento."),
+    "• الجنسية اختيارية، ليست بلد المطبخ، ولا تُرسل للذكاء الاصطناعي تلقائيًا؛ تُضم فقط للنسخة المشفرة التي تنشئها بنفسك." to arrayOf(
+        "• Nationality is optional, not a cuisine setting, and is never sent to AI automatically; it is included only in backups you encrypt yourself.",
+        "• La nazionalità è facoltativa, non è una cucina e non è inviata all’IA; appare solo nei backup cifrati creati da te.",
+        "• La nationalité est facultative, ne définit pas la cuisine et n’est pas envoyée à l’IA ; elle figure seulement dans vos sauvegardes chiffrées.",
+        "• La nacionalidad es opcional, no define la cocina ni se envía a IA; solo aparece en copias cifradas que creas.")
+)
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
-    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text])?.let{return it[idx]}
+    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
     val prefixes=listOf(
         "مصدر القيمة: " to arrayOf("Source: ","Fonte: ","Source : ","Fuente: "),

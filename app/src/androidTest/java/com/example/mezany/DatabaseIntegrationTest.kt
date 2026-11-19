@@ -161,6 +161,43 @@ class DatabaseIntegrationTest {
         assertEquals(1,db.meals(today).size)
     }
 
+    @Test fun nationalityIsOptionalPersistsAndRoundTripsEncryptedBackupPayload() {
+        val key=NationalityProfile.KEY
+        assertNull(db.setting(key))
+        val foodCountBefore=db.foodCount()
+        val value=NationalityProfile.normalize("  مصري، إيطالي  ")!!
+        db.setSetting(key,value)
+        db.close()
+        db=AppDatabase(context,testDbName)
+        assertEquals("مصري، إيطالي",db.setting(key))
+        assertEquals(foodCountBefore,db.foodCount())
+
+        val backup=db.exportJson()
+        assertTrue(backup.getJSONArray("settings").toString().contains(value))
+        db.deleteSetting(key)
+        assertNull(db.setting(key))
+        db.restoreJson(JSONObject(backup.toString()))
+        assertEquals(value,db.setting(key))
+
+        // Invalid profile must be rejected BEFORE the destructive restore transaction.
+        val bad=JSONObject(backup.toString())
+        val rows=bad.getJSONArray("settings")
+        for(i in 0 until rows.length()) {
+            val row=rows.getJSONObject(i)
+            if(row.getString("key")==key) row.put("value","A".repeat(81))
+        }
+        mustReject { db.restoreJson(bad) }
+        assertEquals(value,db.setting(key))
+        assertEquals(foodCountBefore,db.foodCount())
+
+        // A backup made before this optional field existed remains compatible.
+        db.deleteSetting(key)
+        val legacy=db.exportJson()
+        db.setSetting(key,"Temporary value")
+        db.restoreJson(legacy)
+        assertNull(db.setting(key))
+    }
+
     @Test fun healthCacheNeverCreatesExtraManualMealsOrActivity() {
         val before=db.meals(today).size
         assertTrue(db.activities(today).isEmpty())
