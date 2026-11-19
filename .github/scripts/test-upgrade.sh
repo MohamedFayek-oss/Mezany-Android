@@ -7,7 +7,12 @@ adb install baseline/app-debug.apk
 adb shell am start -n "$PKG/.MainActivity"
 sleep 5
 adb shell am force-stop "$PKG"
+adb shell run-as "$PKG" ls -l databases
 adb exec-out run-as "$PKG" cat databases/mezany_local.db > baseline.db
+echo "QA baseline database byte count and first bytes:"
+wc -c baseline.db
+od -An -tx1 -N64 baseline.db
+file baseline.db
 
 # Seed realistic old-version user information without modifying the
 # app's shipping database or accessing the user's actual phone.
