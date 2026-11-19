@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Optional manual real-photo QA, completely separate from the food diary.
@@ -78,12 +80,14 @@ internal fun PhotoQaLab() {
         try {
             val start=SystemClock.elapsedRealtime()
             val classified=classifyFoodPhoto(context,imageUri)
+            val millis=SystemClock.elapsedRealtime()-start
             try {
-                val fingerprint=sessionPhotoFingerprint(classified.bitmap)
+                val fingerprint=withContext(Dispatchers.Default) {
+                    sessionPhotoFingerprint(classified.bitmap)
+                }
                 if(sessionDuplicates.alreadyAccepted(fingerprint)) {
                     error="الصورة دي اتسجلت قبل كده خلال فتح المختبر الحالي؛ اختار صورة مختلفة."
                 } else {
-                    val millis=SystemClock.elapsedRealtime()-start
                     val matches=foodSearchQueriesFromPhoto(classified.detectedLabels).take(8)
                     pendingFingerprint=fingerprint
                     pending=PhotoQaSample(
