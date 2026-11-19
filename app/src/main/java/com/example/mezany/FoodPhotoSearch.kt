@@ -1,28 +1,72 @@
 package com.example.mezany
 
+import java.util.Locale
+
 /**
- * Conservative bridge from general on-device image labels to local food searches.
- * These are merely search suggestions; not nutrition recognition or calorie estimates.
+ * Conservative, deliberately narrow bridge from general ML Kit image labels to
+ * search queries. It does NOT recognize a dish or estimate calories/portion.
+ *
+ * A photo label must name a food class explicitly. Generic food/scene names,
+ * non-food objects ("rice cooker", "eggplant" as egg), mixed dishes and
+ * unsupported Egyptian dishes abstain rather than offering a misleading food.
  */
+internal const val MIN_FOOD_PHOTO_LABEL_CONFIDENCE = .55f
+
 internal fun foodSearchFromImageLabel(raw:String):String? {
-    val value=raw.lowercase().trim()
-    return when {
-        value.contains("rice") -> "رز"
-        value.contains("pasta") || value.contains("spaghetti") || value.contains("noodle") -> "مكرونة"
-        value.contains("pizza") -> "بيتزا"
-        value.contains("bread") || value.contains("toast") -> "عيش"
-        value.contains("chicken") || value.contains("poultry") -> "فراخ"
-        value.contains("egg") -> "بيض"
-        value.contains("fish") || value.contains("seafood") -> "سمك"
-        value.contains("soup") -> "شوربة"
-        value.contains("salad") -> "سلطة"
-        value.contains("cheese") -> "جبنة"
-        value.contains("sandwich") || value.contains("burger") -> "ساندوتش"
-        value.contains("cake") -> "كيك"
-        value.contains("fruit") -> "فاكهة"
-        value.contains("vegetable") -> "خضار"
-        value.contains("meat") || value.contains("steak") -> "لحمة"
-        value.contains("potato") || value.contains("french fries") -> "بطاطس"
-        else -> null
-    }
+    val label=raw.lowercase(Locale.ROOT).trim()
+    val words=Regex("[\\p{L}]+").findAll(label).map { it.value }.toList()
+    if(words.isEmpty()) return null
+    val tokens=words.toSet()
+
+    // Scene / utensil context is not a food photo, even if a food word appears.
+    if(tokens.any { it in setOf(
+            "cooker","machine","peeler","grinder","knife","tank","pond",
+            "coop","farm","field","plant","stand","rack","box","toy",
+            "painting","illustration","logo","package","packaging","board"
+        ) }) return null
+    // These food-shaped English words are not the same as their prefix token.
+    if(tokens.any { it in setOf(
+            "breadfruit","eggplant","chickenpox","ricepaper","fishbowl",
+            "ricecake","ricepudding"
+        ) }) return null
+
+    // A mixed plate or a distinct dish cannot be collapsed to one ingredient.
+    if(tokens.contains("and") || tokens.contains("with") || tokens.contains("plus"))
+        return null
+    if(listOf(
+            "rice pudding","rice cake","rice paper","chicken soup",
+            "fish cake","pasta salad","potato salad","fruit cake"
+        ).any { label.contains(it) }) return null
+
+    val classes=listOfNotNull(
+        "رز".takeIf { tokens.contains("rice") },
+        "مكرونة".takeIf { tokens.any { it in setOf("pasta","spaghetti","noodle","noodles","macaroni") } },
+        "بيتزا".takeIf { tokens.contains("pizza") },
+        "عيش".takeIf { tokens.any { it in setOf("bread","toast","baguette") } },
+        "فراخ".takeIf { tokens.any { it in setOf("chicken","hen") } },
+        "بيض".takeIf { tokens.any { it in setOf("egg","eggs","omelet","omelette") } },
+        "سمك".takeIf { tokens.any { it in setOf("fish","salmon","tuna","sardine","sardines") } },
+        "شوربة".takeIf { tokens.contains("soup") },
+        "سلطة".takeIf { tokens.contains("salad") },
+        "جبنة".takeIf { tokens.any { it in setOf("cheese","feta","cheddar") } },
+        "ساندوتش".takeIf { tokens.any { it in setOf("sandwich","burger","hamburger") } },
+        "كيك".takeIf { tokens.contains("cake") },
+        "لحمة".takeIf { tokens.any { it in setOf("meat","steak","beef","lamb") } },
+        "بطاطس".takeIf { tokens.any { it in setOf("potato","potatoes","fries") } }
+    ).distinct()
+
+    // Multiple classes in a single classification label are ambiguous:
+    // individual, separately confident labels may still be searched.
+    return classes.singleOrNull()
 }
+
+/** Consistent confidence filter for BOTH suggested foods and fallback searches. */
+internal fun foodSearchQueriesFromPhoto(
+    labels:List<Pair<String,Float>>
+):List<String> = labels
+    .asSequence()
+    .filter { (_,confidence)->confidence.isFinite() && confidence>=MIN_FOOD_PHOTO_LABEL_CONFIDENCE }
+    .sortedByDescending { it.second }
+    .mapNotNull { foodSearchFromImageLabel(it.first) }
+    .distinct()
+    .toList()
