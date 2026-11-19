@@ -37,6 +37,22 @@ internal fun PhotoQaLab() {
     var pending by remember { mutableStateOf<PhotoQaSample?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    var pendingCsv by remember { mutableStateOf<String?>(null) }
+    val saveCsv=rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { destination ->
+        val data=pendingCsv
+        if(destination!=null && data!=null) {
+            try {
+                context.contentResolver.openOutputStream(destination)?.use {
+                    it.write(data.toByteArray(Charsets.UTF_8))
+                } ?: error("تعذر فتح ملف التقرير")
+            } catch(e:Exception) {
+                error="فشل تصدير التقرير: "+(e.localizedMessage?:"مشكلة تخزين")
+            }
+        }
+        pendingCsv=null
+    }
 
     val onImage:(Uri)->Unit = { selected ->
         if(truth in PhotoQaTruth.all && pending==null &&
@@ -162,6 +178,15 @@ internal fun PhotoQaLab() {
             }
         }
         Hint("الأرقام وصفية للصور المختبرة هنا فقط، وليست مقياسًا عامًا لدقة AI. لا نعتمد الدقة قبل مراجعة عينة مستقلة ومتنوعة من الصور الفعلية.")
+        if(samples.isNotEmpty()) {
+            OutlinedButton(onClick={
+                pendingCsv=photoQaCsv(samples)
+                saveCsv.launch("mezany-photo-qa-${java.time.LocalDate.now()}.csv")
+            },modifier=Modifier.fillMaxWidth()) {
+                Text("تصدير تقرير الاختبارات CSV")
+            }
+            Hint("التقرير للتقييم فقط؛ يحتوي على التصنيف والاقتراحات والزمن دون صور أو بيانات المستخدم.")
+        }
         Hint("بيانات الاختبار منفصلة عن يومياتك وغير مشمولة بالنسخ الاحتياطي؛ لا تحتوي على صور أو أسماء ملفات أو جنسية.")
         if(samples.isNotEmpty() || storageError!=null) {
             if(!confirmClear) {
