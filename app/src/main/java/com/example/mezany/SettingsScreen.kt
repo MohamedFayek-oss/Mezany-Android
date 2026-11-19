@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,7 @@ internal fun SettingsScreen(
     val context=androidx.compose.ui.platform.LocalContext.current
     var goal by rememberSaveable{mutableStateOf(db.setting("goal_weight")?:"70")}
     var bmr by rememberSaveable{mutableStateOf(db.setting("bmr")?:"")}
+    var nationality by rememberSaveable { mutableStateOf(db.setting(NationalityProfile.KEY).orEmpty()) }
     var password by remember{mutableStateOf("")}
     var restorePassword by remember{mutableStateOf("")}
     var pendingExport by remember{mutableStateOf<ByteArray?>(null)}
@@ -76,6 +78,43 @@ internal fun SettingsScreen(
         Hint("تُحفظ اللغة تلقائيًا على هذا الجهاز.")
         Hint("بعض النصوص المتقدمة قد تظهر بالعربية حتى استكمال الترجمة.")
     }
+    InfoCard("الملف الشخصي — الجنسية (اختياري)") {
+        val normalized=runCatching { NationalityProfile.normalize(nationality) }.getOrNull()
+        val saved=remember(refresh) { db.setting(NationalityProfile.KEY) }
+        Hint("الجنسية هنا تخصك أنت، مش بلد المطبخ ولا نوع الأكل اللي بتفضله. مش هنستنتج منها أكلك.")
+        OutlinedTextField(
+            value=nationality,
+            onValueChange={ nationality=it },
+            label={Text("جنسية المستخدم (اختياري)")},
+            placeholder={Text("مثال: مصري أو مصري، إيطالي")},
+            modifier=Modifier.fillMaxWidth().testTag("nationality_input"),
+            singleLine=true,
+            isError=nationality.isNotBlank() && normalized==null
+        )
+        if(nationality.isNotBlank() && normalized==null)
+            Hint("اكتب جنسية مختصرة، بحد أقصى 80 حرفًا، ومن غير سطور جديدة.")
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Button(
+                enabled=normalized!=null && normalized!=saved,
+                onClick={
+                    db.setSetting(NationalityProfile.KEY,normalized!!)
+                    nationality=normalized
+                    bump();notify("تم حفظ الجنسية محليًا")
+                },
+                modifier=Modifier.weight(1f)
+            ){Text("حفظ الجنسية")}
+            OutlinedButton(
+                enabled=saved!=null || nationality.isNotBlank(),
+                onClick={
+                    db.deleteSetting(NationalityProfile.KEY)
+                    nationality=""
+                    bump();notify("تم مسح الجنسية من الملف الشخصي")
+                },
+                modifier=Modifier.weight(1f)
+            ){Text("مسح الجنسية")}
+        }
+        Hint("اختياري تمامًا. يُحفظ على جهازك وضمن النسخة الاحتياطية المشفرة فقط؛ لن يُرسل إلى AI أو يُستخدم لترشيح وجبات بدون موافقة منفصلة مستقبلًا.")
+    }
     InfoCard("أهداف الجسم والتقديرات"){
         OutlinedTextField(value=goal,onValueChange={goal=it},label={Text("الوزن المستهدف / كجم")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
         OutlinedTextField(value=bmr,onValueChange={bmr=it},label={Text("BMR يدوي احتياطي عند غياب قراءة Health Connect — سعرة/يوم")},modifier=Modifier.fillMaxWidth(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
@@ -113,6 +152,7 @@ internal fun SettingsScreen(
                     restorePassword=""
                     goal=db.setting("goal_weight")?:"70"
                     bmr=db.setting("bmr")?:""
+                    nationality=db.setting(NationalityProfile.KEY).orEmpty()
                     onLanguageChange(languageCode(db.setting("ui_language")))
                     bump()
                     notify("تم استرجاع النسخة بنجاح")
@@ -128,6 +168,7 @@ internal fun SettingsScreen(
         Text("• صور الجسم والملصقات تُحلّل على الموبايل ولا تُحفَظ في قاعدة بيانات ميزاني.")
         Text("• النسخ الاحتياطية المشفرة يدوية وAndroid Auto Backup مُعطّل.")
         Text("• نشاط الساعة يُقرأ من Health Connect بعد إذنك ولا يُرسَل إلى خادم ميزاني.")
+        Text("• الجنسية اختيارية، ليست بلد المطبخ، ولا تُرسل للذكاء الاصطناعي تلقائيًا؛ تُضم فقط للنسخة المشفرة التي تنشئها بنفسك.")
         Hint("Windows 10 على جهاز التطوير يحتاج مراجعة تحديثات الأمان قبل استخدام مفاتيح إنتاج أو نشر عام.")
     }
 }
