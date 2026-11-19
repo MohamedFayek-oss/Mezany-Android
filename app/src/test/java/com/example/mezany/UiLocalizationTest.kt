@@ -39,6 +39,24 @@ class UiLocalizationTest {
             }
         }
     }
+    @Test fun photoQaLabControlsTranslateAcrossAllSupportedLanguages() {
+        val keys=listOf(
+            "مختبر دقة صور الأكل — اختبار اختياري",
+            "حدد التصنيف الصحيح قبل الصورة",
+            "اختيار صورة اختبار من المعرض",
+            "تصوير عينة اختبار بالكاميرا",
+            "تقرير الاختبارات المحلية",
+            "حفظ نتيجة الاختبار فقط",
+            "مسح نتائج المختبر",
+            "تأكيد مسح نتائج المختبر",
+            "الصورة ليست لطعام",
+            "الصورة ملتبسة / لا يمكن تحديد الأكل"
+        )
+        for(lang in listOf("en","it","fr","es"))
+            for(key in keys)
+                assertNotEquals("Missing $lang translation for $key",key,translateUi(key,lang))
+    }
+
     @Test fun fallbackKeepsUntranslatedOrUserTextExactly() {
         val personValue="الطعام الذي سجلته اليوم: 250"
         assertEquals(personValue,translateUi(personValue,"fr"))
