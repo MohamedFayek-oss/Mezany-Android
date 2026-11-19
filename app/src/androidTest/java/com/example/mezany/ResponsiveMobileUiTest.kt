@@ -12,6 +12,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -86,4 +87,28 @@ class ResponsiveMobileUiTest {
         val calories=rule.onNodeWithTag("food_kcal_input").getUnclippedBoundsInRoot()
         assertTrue(grams.bottom<=calories.top)
     }
+    @Test fun narrowNationalitySettingsActionsStayDistinctAndClickable() {
+        var saved=false
+        var cleared=false
+        rule.setContent {
+            MaterialTheme {
+                Box(Modifier.width(320.dp)) {
+                    NationalityActionButtons(
+                        canSave=true,canClear=true,
+                        onSave={saved=true},onClear={cleared=true}
+                    )
+                }
+            }
+        }
+        val save=rule.onNodeWithText("حفظ الجنسية").getUnclippedBoundsInRoot()
+        val clear=rule.onNodeWithText("مسح الجنسية").getUnclippedBoundsInRoot()
+        assertTrue("Actions must stack rather than squeeze",save.bottom<=clear.top)
+        rule.onNodeWithText("حفظ الجنسية").performClick()
+        rule.onNodeWithText("مسح الجنسية").performClick()
+        rule.runOnIdle {
+            assertTrue(saved)
+            assertTrue(cleared)
+        }
+    }
+
 }
