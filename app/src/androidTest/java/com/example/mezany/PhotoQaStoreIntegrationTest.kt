@@ -69,7 +69,19 @@ class PhotoQaStoreIntegrationTest {
 
     @Test fun sampleLimitCannotOverwriteEarlierRecords() {
         val sample=PhotoQaSample("فلافل",emptyList(),12L,1795000000000L)
-        repeat(PHOTO_QA_LIMIT) { PhotoQaStore.add(context,sample) }
+        // Seed an at-limit fixture in one transaction, not 500 slow disk commits.
+        val item=org.json.JSONObject()
+            .put("truth",sample.truth)
+            .put("queries",org.json.JSONArray())
+            .put("elapsed_ms",sample.elapsedMs)
+            .put("reviewed_at",sample.reviewedAtMs)
+            .put("rule_version",sample.ruleVersion)
+        val rows=org.json.JSONArray()
+        repeat(PHOTO_QA_LIMIT) { rows.put(item) }
+        val payload=org.json.JSONObject().put("schema",1).put("samples",rows)
+        context.getSharedPreferences(
+            "mezany_photo_qa_local_results_v1",Context.MODE_PRIVATE)
+            .edit().putString("results",payload.toString()).commit()
         assertEquals(PHOTO_QA_LIMIT,PhotoQaStore.load(context).size)
         try {
             PhotoQaStore.add(context,sample)
