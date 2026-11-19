@@ -63,21 +63,30 @@ internal data class PhotoQaScore(
     val abstentionRate get() = if(total>0) abstainedAll.toDouble()/total else null
 }
 
-internal fun photoQaScore(samples:List<PhotoQaSample>):PhotoQaScore {
-    val positive=samples.filter{it.truth in PhotoQaTruth.dishes}
-    val negative=samples.filter{it.truth==PhotoQaTruth.NOT_FOOD ||
+/**
+ * Never mix different mapping/model versions into one accuracy percentage.
+ * Historical rows remain in storage/CSV, but only the requested version is
+ * counted for statistics. A release migration must not change this behavior.
+ */
+internal fun photoQaScore(
+    samples:List<PhotoQaSample>,
+    ruleVersion:String=PHOTO_QA_RULE_VERSION
+):PhotoQaScore {
+    val compatible=samples.filter { it.ruleVersion==ruleVersion }
+    val positive=compatible.filter{it.truth in PhotoQaTruth.dishes}
+    val negative=compatible.filter{it.truth==PhotoQaTruth.NOT_FOOD ||
         it.truth==PhotoQaTruth.UNCLEAR}
     val dishStats=positive.groupBy{it.truth}.mapValues { (_,rows) ->
         rows.size to rows.count { it.truth in it.suggested.take(3) }
     }.toSortedMap()
     return PhotoQaScore(
-        total=samples.size,
+        total=compatible.size,
         knownFoodCount=positive.size,
         negativeCount=negative.size,
         top1Hits=positive.count { it.suggested.firstOrNull()==it.truth },
         top3Hits=positive.count { it.truth in it.suggested.take(3) },
         negativeFalseSuggestions=negative.count { it.suggested.isNotEmpty() },
-        abstainedAll=samples.count { it.suggested.isEmpty() },
+        abstainedAll=compatible.count { it.suggested.isEmpty() },
         knownFoodAbstentions=positive.count { it.suggested.isEmpty() },
         byDish=dishStats
     )
