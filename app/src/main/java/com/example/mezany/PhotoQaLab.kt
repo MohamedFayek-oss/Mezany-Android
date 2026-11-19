@@ -99,7 +99,7 @@ internal fun PhotoQaLab() {
         OutlinedButton(
             onClick={picker.launch(PickVisualMediaRequest(
                 ActivityResultContracts.PickVisualMedia.ImageOnly))},
-            enabled=enabled,modifier=Modifier.fillMaxWidth()
+            enabled=enabled,modifier=Modifier.fillMaxWidth().testTag("photo_qa_picker")
         ) { Text("اختيار صورة اختبار من المعرض") }
         CameraCaptureButton(
             label="تصوير عينة اختبار بالكاميرا",
