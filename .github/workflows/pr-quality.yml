@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   fast-checks:
-    name: Unit tests, Android Lint and APK compilation
+    name: Unit tests, Android Lint, APK and AndroidTest compilation
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -46,7 +46,7 @@ jobs:
       - name: Run unit regression, lint and compilation
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
+          ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
       - name: Upload unit and lint diagnostics
         if: always()
         uses: actions/upload-artifact@v4
