@@ -51,6 +51,24 @@ class PhotoQaStoreIntegrationTest {
         assertEquals("مصري، إيطالي",db.setting(NationalityProfile.KEY))
     }
 
+    @Test fun sessionImageFingerprintNeverLandsInPersistentQaOrCsv() {
+        val fingerprint="a".repeat(64)
+        val tracker=PhotoQaSessionDedup()
+        val sample=PhotoQaSample("فول",listOf("فول"),88L,1795000000000L)
+        assertTrue(maySavePhotoQaResult(sample,true,fingerprint,tracker))
+        val persisted=PhotoQaStore.add(context,sample)
+        assertTrue(tracker.acceptSaved(fingerprint))
+        val json=context.getSharedPreferences(
+            "mezany_photo_qa_local_results_v1",Context.MODE_PRIVATE
+        ).getString("results","")!!
+        val csv=photoQaCsv(persisted)
+        assertFalse(json.contains(fingerprint))
+        assertFalse(csv.contains(fingerprint))
+        assertFalse(json.contains("content://"))
+        assertFalse(csv.contains("nationality"))
+        assertTrue(db.meals(day).isEmpty())
+    }
+
     @Test fun corruptedQaStorageIsRejectedNotSilentlyOverwritten() {
         val prefs=context.getSharedPreferences(
             "mezany_photo_qa_local_results_v1",Context.MODE_PRIVATE)
