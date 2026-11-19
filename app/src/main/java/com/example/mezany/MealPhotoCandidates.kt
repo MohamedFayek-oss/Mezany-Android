@@ -12,9 +12,7 @@ internal fun suggestedFoodsFromPhoto(
 ):List<Food> {
     if(limit<=0)return emptyList()
     val suggestions=LinkedHashMap<Long,Food>()
-    for((label,confidence) in labels.sortedByDescending{it.second}) {
-        if(!confidence.isFinite() || confidence<.55f)continue
-        val query=foodSearchFromImageLabel(label)?:continue
+    for(query in foodSearchQueriesFromPhoto(labels)) {
         for(food in lookup(query).take(4)) {
             suggestions.putIfAbsent(food.id,food)
             if(suggestions.size>=limit)return suggestions.values.toList()

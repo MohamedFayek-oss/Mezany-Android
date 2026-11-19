@@ -117,9 +117,9 @@ internal fun MealPhotoAssistant(
                         style=MaterialTheme.typography.bodySmall)
                 }
             }
-            val guesses=result.detectedLabels.mapNotNull {
-                foodSearchFromImageLabel(it.first)
-            }.distinct()
+            // A low-confidence label must not bypass the candidate threshold
+            // through the wider manual-search buttons.
+            val guesses=foodSearchQueriesFromPhoto(result.detectedLabels)
             val suggested=remember(result.detectedLabels) {
                 suggestedFoodsFromPhoto(result.detectedLabels,db::foods)
             }
