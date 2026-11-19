@@ -8,11 +8,53 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.example.mezany.core.FoodMath
+
+/**
+ * Numeric nutrition fields stack vertically on narrow windows / large fonts.
+ * This prevents two half-width editable fields from clipping or overlapping.
+ */
+@Composable
+internal fun FoodPortionFields(
+    grams:String,
+    onGramsChange:(String)->Unit,
+    kcal100:String,
+    onKcalChange:(String)->Unit,
+    readOnlyCalories:Boolean=false
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked=mobileLayout(maxWidth.value,LocalDensity.current.fontScale).stackedFoodInputs
+        if(stacked) {
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value=grams,onValueChange=onGramsChange,
+                    label={Text("الحصة بالجرام")},singleLine=true,
+                    modifier=Modifier.fillMaxWidth().testTag("food_grams_input"),
+                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                OutlinedTextField(value=kcal100,onValueChange=onKcalChange,
+                    label={Text("سعرة / 100جم")},readOnly=readOnlyCalories,singleLine=true,
+                    modifier=Modifier.fillMaxWidth().testTag("food_kcal_input"),
+                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value=grams,onValueChange=onGramsChange,
+                    label={Text("الحصة بالجرام")},singleLine=true,
+                    modifier=Modifier.weight(1f).testTag("food_grams_input"),
+                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+                OutlinedTextField(value=kcal100,onValueChange=onKcalChange,
+                    label={Text("سعرة / 100جم")},readOnly=readOnlyCalories,singleLine=true,
+                    modifier=Modifier.weight(1f).testTag("food_kcal_input"),
+                    keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
+            }
+        }
+    }
+}
 
 @Composable
 internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,notify:(String)->Unit) {
@@ -35,7 +77,7 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
         editingId=edit;mealGroup=group;review=false;duplicateAllowed=false;tab="add"
     }
     SectionTitle("أكلي", "الوجبات والوصفات والحلة الذكية — $day")
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
         listOf("diary" to "اليوميات", "add" to "+ وجبة", "presets" to "محفوظة").forEach{(key,text)->
             FilterChip(selected=tab==key,onClick={tab=key},label={Text(text)})
         }
@@ -49,8 +91,9 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
         "diary" -> {
             InfoCard("سجل الطعام") {
                 LabeledNumber("السعرات المسجلة", "${number(currentMeals.sumOf{it.kcal},0)} سعرة", "البروتين ${number(currentMeals.sumOf{it.protein})} جم")
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                    Text("اكتمال تسجيل اليوم")
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,
+                    verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("اكتمال تسجيل اليوم",modifier=Modifier.weight(1f))
                     Switch(checked=db.isComplete(day),onCheckedChange={db.setComplete(day,it);bump()})
                 }
                 Hint("لن نفترض أن الفطار وحده هو كل أكلك. اكتمال اليوم اختيار يدوي، بدون تنبيهات.")
@@ -68,7 +111,8 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                         Text("${meal.foodName} — ${number(meal.grams,0)} جم",fontWeight=FontWeight.SemiBold)
                         Text("${number(meal.kcal,0)} سعرة | بروتين ${number(meal.protein)} جم")
                         Hint(meal.source)
-                        Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                             TextButton(onClick={loadDraft(meal.foodName,meal.grams,meal.kcal100,meal.protein100,meal.source,meal.id,meal.group)}){Text("تعديل")}
                             TextButton(onClick={db.savePreset(meal);bump();notify("تم حفظ الوجبة")}){Text("حفظ كوجبة")}
                             TextButton(onClick={undo=meal;db.deleteMeal(meal.id);bump()}){Text("حذف")}
@@ -108,15 +152,19 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                 val originalBatchMeal=currentMeals.firstOrNull{it.id==editingId && it.batchId!=null}
                 if(originalBatchMeal!=null)Hint("هذه حصة من حلة محفوظة: يمكنك تغيير وزن الحصة فقط دون تغيير المكونات أو السعرات لكل 100 جم.")
                 OutlinedTextField(value=name,onValueChange={name=it;review=false},label={Text("اسم الأكلة")},modifier=Modifier.fillMaxWidth(),readOnly=originalBatchMeal!=null)
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value=grams,onValueChange={grams=it;review=false},label={Text("الحصة بالجرام")},modifier=Modifier.weight(1f),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-                    OutlinedTextField(value=kcal100,onValueChange={kcal100=it;review=false},label={Text("سعرة / 100جم")},modifier=Modifier.weight(1f),readOnly=originalBatchMeal!=null,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
-                }
+                FoodPortionFields(
+                    grams=grams,
+                    onGramsChange={grams=it;review=false},
+                    kcal100=kcal100,
+                    onKcalChange={kcal100=it;review=false},
+                    readOnlyCalories=originalBatchMeal!=null
+                )
                 OutlinedTextField(value=protein100,onValueChange={protein100=it;review=false},label={Text("بروتين / 100جم")},modifier=Modifier.fillMaxWidth(),readOnly=originalBatchMeal!=null,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))
                 Hint("مصدر القيمة: $source")
                 Hint("تصنيف البيانات: "+foodEvidence(source).label+" — "+
                     foodEvidence(source).note)
-                Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                     listOf("فطار","غداء","عشاء","تخاطيف").forEach{g->FilterChip(selected=mealGroup==g,onClick={mealGroup=g},label={Text(g)})}
                 }
                 val g=parseNumber(grams);val c=parseNumber(kcal100);val p=parseNumber(protein100)

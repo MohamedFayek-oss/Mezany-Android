@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -90,10 +91,12 @@ private fun MezanyApp() {
                     }
                 },
                 bottomBar={
-                    NavigationBar(
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                      val layout=mobileLayout(maxWidth.value,LocalDensity.current.fontScale)
+                      NavigationBar(
                         containerColor=MaterialTheme.colorScheme.surface,
                         tonalElevation=2.dp
-                    ) {
+                      ) {
                         val tabs=listOf(
                             Triple("home",R.drawable.nav_home,"يومي"),
                             Triple("food",R.drawable.nav_food,"أكلي"),
@@ -102,11 +105,17 @@ private fun MezanyApp() {
                             Triple("reports",R.drawable.nav_reports,"تقاريري")
                         )
                         tabs.forEach { (id,iconId,label)->
+                            val tabLabel: @Composable () -> Unit = {
+                                Text(label,maxLines=1)
+                            }
                             NavigationBarItem(
                                 selected=screen==id,
                                 onClick={screen=id},
-                                icon={ Icon(painter=painterResource(iconId),contentDescription=label,modifier=Modifier.size(24.dp),tint=Color.Unspecified) },
-                                label={Text(label,maxLines=1)},
+                                icon={ Icon(painter=painterResource(iconId),
+                                    contentDescription=translateUi(label,language),
+                                    modifier=Modifier.size(24.dp),tint=Color.Unspecified) },
+                                label=if(layout.iconOnlyNavigation) null else tabLabel,
+                                alwaysShowLabel=!layout.iconOnlyNavigation,
                                 colors=NavigationBarItemDefaults.colors(
                                     selectedIconColor=MaterialTheme.colorScheme.primary,
                                     selectedTextColor=MaterialTheme.colorScheme.primary,
@@ -116,11 +125,22 @@ private fun MezanyApp() {
                                 )
                             )
                         }
+                      }
                     }
                 }
             ) { contentPadding ->
                 screenStateHolder.SaveableStateProvider(screen) {
-                  Column(Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState()).padding(horizontal=16.dp,vertical=12.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                  BoxWithConstraints(
+                      Modifier.fillMaxSize().padding(contentPadding).imePadding(),
+                      contentAlignment=Alignment.TopCenter
+                  ) {
+                    val layout=mobileLayout(maxWidth.value,LocalDensity.current.fontScale)
+                    Column(
+                        Modifier.widthIn(max=640.dp).fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal=layout.horizontalGutterDp.dp,vertical=12.dp),
+                        verticalArrangement=Arrangement.spacedBy(14.dp)
+                    ) {
                     when(screen) {
                         "home" -> BrandHomeScreen(db,day,refresh,health.status,health.askPermission,scale.state,onDate={day=it},onFood={screen="food"},onActivity={screen="activity"},onBody={screen="body"},onReports={screen="reports"},bump=bump)
                         "food" -> FoodScreen(db,day,refresh,bump,notify)
@@ -131,6 +151,7 @@ private fun MezanyApp() {
                         else -> HelpScreen(onFood={screen="food"},onActivity={screen="activity"},onBody={screen="body"})
                     }
                     Spacer(Modifier.height(12.dp))
+                    }
                   }
                 }
             }
@@ -153,10 +174,14 @@ private fun MezanyApp() {
         elevation=CardDefaults.cardElevation(defaultElevation=2.dp),
         colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surface)
     ) {
-        Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Text(title,style=MaterialTheme.typography.titleMedium,
-                color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold)
-            content()
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val padding=if(maxWidth<350.dp) 12.dp else 18.dp
+            Column(Modifier.fillMaxWidth().padding(padding),
+                verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                Text(title,style=MaterialTheme.typography.titleMedium,
+                    color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.SemiBold)
+                content()
+            }
         }
     }
 }

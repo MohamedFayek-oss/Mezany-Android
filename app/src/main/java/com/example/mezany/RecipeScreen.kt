@@ -1,6 +1,8 @@
 package com.example.mezany
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -137,7 +139,7 @@ internal fun RecipeScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,no
                 val n=FoodMath.batchServing(com.example.mezany.core.Nutrients(selected.totalKcal,selected.totalProtein),selected.cookedGrams,g)
                 Text("الحصة المقترحة: ${number(n.kcal,0)} سعرة | ${number(n.protein)} جم بروتين")
             }
-            Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {listOf("فطار","غداء","عشاء","تخاطيف").forEach{FilterChip(selected=group==it,onClick={group=it},label={Text(it)})}}
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) {listOf("فطار","غداء","عشاء","تخاطيف").forEach{FilterChip(selected=group==it,onClick={group=it},label={Text(it)})}}
             Button(enabled=g!=null && g>0 && g<=remaining,onClick={
                 try {db.serveBatch(selected,g!!,day,group);portionGrams="";selectedBatchId=null;bump();notify("تم تسجيل حصتك من الحلة")}
                 catch(e:Exception){notify(e.message?:"تعذر تسجيل الحصة")}

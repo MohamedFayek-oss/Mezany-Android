@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,44 +36,72 @@ private val Cream = Color(0xFFFBF9F2)
 private val Ink = Color(0xFF183E33)
 
 @Composable
-internal fun BrandHeader(screen: String, onHelp: () -> Unit, onSettings: () -> Unit) {
-    val home = screen == "home"
-    val title = if (home) "مرحبًا بك في ميزاني" else when (screen) {
-        "activity" -> "نشاطي"
-        "food" -> "أكلي"
-        "body" -> "جسمي"
-        "reports" -> "تقاريري"
-        "settings" -> "الإعدادات"
-        else -> "ميزاني"
+private fun HeaderIdentity(title:String, home:Boolean, modifier:Modifier=Modifier) {
+    Row(modifier,verticalAlignment=Alignment.CenterVertically) {
+        Image(
+            painter=painterResource(R.drawable.mezany_brand_icon),
+            contentDescription="شعار ميزاني",
+            modifier=Modifier.size(48.dp).clip(RoundedCornerShape(15.dp))
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title,style=MaterialTheme.typography.titleLarge,
+                fontWeight=FontWeight.Bold,color=Color.White)
+            Text(if(home) "توازن أفضل لصحة أفضل" else "صحتك وهدفك في مكان واحد",
+                style=MaterialTheme.typography.labelSmall,color=Mint)
+        }
     }
-    Box(
+}
+
+@Composable
+private fun HeaderActions(onHelp:()->Unit,onSettings:()->Unit) {
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        TextButton(onClick=onHelp,contentPadding=PaddingValues(horizontal=8.dp),
+            modifier=Modifier.testTag("header_help")) {
+            Text("مساعدة",color=Color.White,style=MaterialTheme.typography.labelMedium)
+        }
+        TextButton(onClick=onSettings,contentPadding=PaddingValues(horizontal=8.dp),
+            modifier=Modifier.testTag("header_settings")) {
+            Text("إعدادات",color=Color.White,style=MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
+/** Responsive two-row header on narrow screens or with large system fonts. */
+@Composable
+internal fun BrandHeader(screen:String,onHelp:()->Unit,onSettings:()->Unit) {
+    val home=screen=="home"
+    val title=if(home) "مرحبًا بك في ميزاني" else when(screen) {
+        "activity"->"نشاطي"
+        "food"->"أكلي"
+        "body"->"جسمي"
+        "reports"->"تقاريري"
+        "settings"->"الإعدادات"
+        else->"ميزاني"
+    }
+    BoxWithConstraints(
         Modifier.fillMaxWidth().background(
-            Brush.horizontalGradient(listOf(Forest, Emerald))
-        ).padding(horizontal = 16.dp, vertical = 14.dp)
+            Brush.horizontalGradient(listOf(Forest,Emerald))
+        ).padding(horizontal=12.dp,vertical=9.dp)
     ) {
         Canvas(Modifier.matchParentSize()) {
-            drawCircle(Color.White.copy(alpha=0.05f), size.width * 0.46f,
-                Offset(size.width * 0.88f, size.height * 1.28f))
-            drawCircle(Mint.copy(alpha=0.09f), size.width * 0.42f,
-                Offset(size.width * 0.22f, -size.height * 0.45f))
+            drawCircle(Color.White.copy(alpha=0.05f),size.width*0.46f,
+                Offset(size.width*0.88f,size.height*1.28f))
+            drawCircle(Mint.copy(alpha=0.09f),size.width*0.42f,
+                Offset(size.width*0.22f,-size.height*0.45f))
         }
-        Row(verticalAlignment=Alignment.CenterVertically, modifier=Modifier.fillMaxWidth()) {
-            Image(
-                painter=painterResource(R.drawable.mezany_brand_icon),
-                contentDescription="شعار ميزاني",
-                modifier=Modifier.size(52.dp).clip(RoundedCornerShape(15.dp))
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style=MaterialTheme.typography.titleLarge, fontWeight=FontWeight.Bold, color=Color.White)
-                Text(if(home) "توازن أفضل لصحة أفضل" else "صحتك وهدفك في مكان واحد",
-                    style=MaterialTheme.typography.labelSmall, color=Mint)
+        val layout=mobileLayout(maxWidth.value,LocalDensity.current.fontScale)
+        if(layout.compactHeader) {
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+                HeaderIdentity(title,home,Modifier.fillMaxWidth())
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End) {
+                    HeaderActions(onHelp,onSettings)
+                }
             }
-            TextButton(onClick=onHelp,contentPadding=PaddingValues(horizontal=5.dp)) {
-                Text("مساعدة", color=Color.White,style=MaterialTheme.typography.labelMedium)
-            }
-            TextButton(onClick=onSettings,contentPadding=PaddingValues(horizontal=5.dp)) {
-                Text("إعدادات", color=Color.White,style=MaterialTheme.typography.labelMedium)
+        } else {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                HeaderIdentity(title,home,Modifier.weight(1f))
+                HeaderActions(onHelp,onSettings)
             }
         }
     }
@@ -89,9 +119,9 @@ private fun MetricTile(iconRes:Int, label:String, value:String, unit:String,
             Icon(painterResource(iconRes),contentDescription=null,tint=tint,
                 modifier=Modifier.size(27.dp))
             Text(label,style=MaterialTheme.typography.labelSmall,
-                color=Ink,maxLines=1)
+                color=Ink,maxLines=2,textAlign=TextAlign.Center)
             Text(value,fontWeight=FontWeight.Bold,style=MaterialTheme.typography.titleMedium,
-                color=Ink,maxLines=1)
+                color=Ink,maxLines=2,textAlign=TextAlign.Center)
             Text(unit,style=MaterialTheme.typography.labelSmall,color=Ink)
         }
     }
@@ -108,6 +138,47 @@ private fun GoalChip(title:String,value:String,tint:Color,modifier:Modifier=Modi
             Text(value,style=MaterialTheme.typography.titleMedium,color=tint,
                 fontWeight=FontWeight.Bold,textAlign=TextAlign.Center)
             Text("كجم",style=MaterialTheme.typography.labelSmall,color=Ink)
+        }
+    }
+}
+
+@Composable
+private fun WeightGoalRing(weight:Double?,modifier:Modifier=Modifier) {
+    Box(modifier,contentAlignment=Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke=11.dp.toPx()
+            drawCircle(Mint,radius=(size.minDimension-stroke)/2,style=Stroke(stroke))
+            // Decorative ring, not an invented percentage of weight progress.
+            drawArc(Emerald,startAngle=-90f,sweepAngle=255f,
+                useCenter=false,style=Stroke(stroke),
+                topLeft=Offset(stroke/2,stroke/2),
+                size=androidx.compose.ui.geometry.Size(
+                    size.width-stroke,size.height-stroke))
+        }
+        Column(horizontalAlignment=Alignment.CenterHorizontally) {
+            Icon(painterResource(R.drawable.nav_body),null,tint=Emerald,
+                modifier=Modifier.size(25.dp))
+            Text(weight?.let{number(it,1)}?:"—",
+                style=MaterialTheme.typography.headlineMedium,
+                fontWeight=FontWeight.Bold,color=Forest)
+            Text("وزنك الحالي / كجم",style=MaterialTheme.typography.labelSmall,
+                color=Ink,textAlign=TextAlign.Center)
+        }
+    }
+}
+
+@Composable
+private fun DayPickerRow(day:String,onDate:(String)->Unit,modifier:Modifier=Modifier) {
+    Row(modifier,verticalAlignment=Alignment.CenterVertically,
+        horizontalArrangement=Arrangement.SpaceBetween) {
+        TextButton(onClick={onDate(LocalDate.parse(day).minusDays(1).toString())},
+            modifier=Modifier.testTag("home_previous_day")) {
+            Text("‹ السابق",style=MaterialTheme.typography.labelSmall)
+        }
+        Text(day,style=MaterialTheme.typography.labelSmall,color=Ink)
+        TextButton(onClick={onDate(LocalDate.parse(day).plusDays(1).toString())},
+            modifier=Modifier.testTag("home_next_day")) {
+            Text("التالي ›",style=MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -135,17 +206,20 @@ internal fun BrandHomeScreen(
     val foodKcal=meals.sumOf{it.kcal}
     val distanceToGoal=if(goal!=null && weight!=null) (weight-goal).coerceAtLeast(0.0) else null
 
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
-        horizontalArrangement=Arrangement.SpaceBetween) {
-        Text("متابعة يومك",fontWeight=FontWeight.Bold,
-            style=MaterialTheme.typography.titleMedium,color=Forest)
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick={onDate(LocalDate.parse(day).minusDays(1).toString())}) {
-                Text("‹ السابق",style=MaterialTheme.typography.labelSmall)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact=mobileLayout(maxWidth.value,LocalDensity.current.fontScale).stackedDayHeader
+        if(compact) {
+            Column(Modifier.fillMaxWidth()) {
+                Text("متابعة يومك",fontWeight=FontWeight.Bold,
+                    style=MaterialTheme.typography.titleMedium,color=Forest)
+                DayPickerRow(day,onDate,Modifier.fillMaxWidth())
             }
-            Text(day,style=MaterialTheme.typography.labelSmall,color=Ink)
-            TextButton(onClick={onDate(LocalDate.parse(day).plusDays(1).toString())}) {
-                Text("التالي ›",style=MaterialTheme.typography.labelSmall)
+        } else {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                horizontalArrangement=Arrangement.SpaceBetween) {
+                Text("متابعة يومك",fontWeight=FontWeight.Bold,
+                    style=MaterialTheme.typography.titleMedium,color=Forest)
+                DayPickerRow(day,onDate)
             }
         }
     }
@@ -156,37 +230,32 @@ internal fun BrandHomeScreen(
             verticalArrangement=Arrangement.spacedBy(12.dp)) {
             Text("هدف الوزن",style=MaterialTheme.typography.titleMedium,
                 fontWeight=FontWeight.Bold,color=Forest)
-            Row(Modifier.fillMaxWidth(),
-                verticalAlignment=Alignment.CenterVertically,
-                horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-                GoalChip("المتبقي",distanceToGoal?.let{number(it,1)}?:"—",
-                    Emerald,Modifier.weight(0.8f))
-                Box(Modifier.weight(1.5f).aspectRatio(1f),
-                    contentAlignment=Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val stroke=11.dp.toPx()
-                        drawCircle(Mint,radius=(size.minDimension-stroke)/2,
-                            style=Stroke(stroke))
-                        // Decorative open ring, not an invented percentage of weight loss.
-                        drawArc(Emerald,startAngle=-90f,sweepAngle=255f,
-                            useCenter=false,style=Stroke(stroke),
-                            topLeft=Offset(stroke/2,stroke/2),
-                            size=androidx.compose.ui.geometry.Size(
-                                size.width-stroke,size.height-stroke))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val compact=mobileLayout(maxWidth.value,LocalDensity.current.fontScale)
+                    .stackedSummaryTiles
+                if(compact) {
+                    Column(Modifier.fillMaxWidth(),
+                        horizontalAlignment=Alignment.CenterHorizontally,
+                        verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        WeightGoalRing(weight,Modifier.size(184.dp))
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            GoalChip("المتبقي",distanceToGoal?.let{number(it,1)}?:"—",
+                                Emerald,Modifier.weight(1f))
+                            GoalChip("الهدف",goal?.let{number(it,1)}?:"—",
+                                Gold,Modifier.weight(1f))
+                        }
                     }
-                    Column(horizontalAlignment=Alignment.CenterHorizontally) {
-                        Icon(painterResource(R.drawable.nav_body),null,tint=Emerald,
-                            modifier=Modifier.size(25.dp))
-                        Text(weight?.let{number(it,1)}?:"—",
-                            style=MaterialTheme.typography.headlineMedium,
-                            fontWeight=FontWeight.Bold,color=Forest)
-                        Text("وزنك الحالي / كجم",
-                            style=MaterialTheme.typography.labelSmall,color=Ink,
-                            textAlign=TextAlign.Center)
+                } else {
+                    Row(Modifier.fillMaxWidth(),
+                        verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                        GoalChip("المتبقي",distanceToGoal?.let{number(it,1)}?:"—",
+                            Emerald,Modifier.weight(0.8f))
+                        WeightGoalRing(weight,Modifier.weight(1.5f).aspectRatio(1f))
+                        GoalChip("الهدف",goal?.let{number(it,1)}?:"—",
+                            Gold,Modifier.weight(0.8f))
                     }
                 }
-                GoalChip("الهدف",goal?.let{number(it,1)}?:"—",
-                    Gold,Modifier.weight(0.8f))
             }
             Text(
                 if(weight==null) "أضف وزنك من «جسمي» لعرض تقدمك الحقيقي"
@@ -205,15 +274,31 @@ internal fun BrandHomeScreen(
             fontWeight=FontWeight.Bold,color=Forest)
         TextButton(onClick=onReports){Text("عرض التفاصيل")}
     }
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        MetricTile(R.drawable.nav_food,"المتناول",number(foodKcal,0),"سعرة",
-            Gold,Color(0xFFFFF4E0),Modifier.weight(1f))
-        MetricTile(R.drawable.nav_activity,"الخطوات",
-            dayData?.steps?.toString()?:"—","خطوة",
-            Emerald,Color(0xFFE8F7EC),Modifier.weight(1f))
-        MetricTile(R.drawable.nav_reports,"حرق النشاط",
-            dayData?.activeKcal?.let{number(it,0)}?:"—","سعرة",
-            Emerald,Color(0xFFF2F6E6),Modifier.weight(1f))
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact=mobileLayout(maxWidth.value,LocalDensity.current.fontScale).stackedSummaryTiles
+        if(compact) {
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                MetricTile(R.drawable.nav_food,"المتناول",number(foodKcal,0),"سعرة",
+                    Gold,Color(0xFFFFF4E0),Modifier.fillMaxWidth())
+                MetricTile(R.drawable.nav_activity,"الخطوات",
+                    dayData?.steps?.toString()?:"—","خطوة",
+                    Emerald,Color(0xFFE8F7EC),Modifier.fillMaxWidth())
+                MetricTile(R.drawable.nav_reports,"حرق النشاط",
+                    dayData?.activeKcal?.let{number(it,0)}?:"—","سعرة",
+                    Emerald,Color(0xFFF2F6E6),Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                MetricTile(R.drawable.nav_food,"المتناول",number(foodKcal,0),"سعرة",
+                    Gold,Color(0xFFFFF4E0),Modifier.weight(1f))
+                MetricTile(R.drawable.nav_activity,"الخطوات",
+                    dayData?.steps?.toString()?:"—","خطوة",
+                    Emerald,Color(0xFFE8F7EC),Modifier.weight(1f))
+                MetricTile(R.drawable.nav_reports,"حرق النشاط",
+                    dayData?.activeKcal?.let{number(it,0)}?:"—","سعرة",
+                    Emerald,Color(0xFFF2F6E6),Modifier.weight(1f))
+            }
+        }
     }
     if(!db.isComplete(day)) Hint("الأكل المسجل جزئي إلى أن تؤكد اكتمال اليوم.")
     Hint("حرق الجسم التقريبي حتى الآن: " +
