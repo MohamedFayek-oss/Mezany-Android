@@ -453,7 +453,14 @@ private val photoQaUiTranslations=mapOf(
     "الصورة ملتبسة / لا يمكن تحديد الأكل" to arrayOf(
         "Ambiguous / unknown food", "Cibo ambiguo / sconosciuto", "Plat ambigu / inconnu", "Comida ambigua / desconocida"),
     "لا توجد اقتراحات" to arrayOf(
-        "No suggestions", "Nessun suggerimento", "Aucune suggestion", "Sin sugerencias")
+        "No suggestions", "Nessun suggerimento", "Aucune suggestion", "Sin sugerencias"),
+    "تصدير تقرير الاختبارات CSV" to arrayOf(
+        "Export QA results as CSV", "Esporta risultati CSV", "Exporter les résultats CSV", "Exportar resultados CSV"),
+    "التقرير للتقييم فقط؛ يحتوي على التصنيف والاقتراحات والزمن دون صور أو بيانات المستخدم." to arrayOf(
+        "QA only: labels, suggestions and timing; no photos or personal data.",
+        "Solo QA: categorie, suggerimenti e tempi; nessuna foto o dato personale.",
+        "Évaluation seule : catégories, suggestions et durées, sans photos ni données personnelles.",
+        "Solo evaluación: etiquetas, sugerencias y tiempos; sin fotos ni datos personales.")
 )
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
