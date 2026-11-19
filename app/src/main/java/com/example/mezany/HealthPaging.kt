@@ -12,7 +12,7 @@ internal fun nextHealthPageToken(
     recordsOnPage: Int,
     previouslySeen: MutableSet<String>
 ): String? {
-    val token=returnedToken?.trim()?.takeIf{it.isNotEmpty()} ?: return null
+    val token=returnedToken?.takeIf{it.isNotBlank()} ?: return null
     require(recordsOnPage>0) {
         "Health Connect أعاد صفحة قياسات فارغة مع استمرار التصفح"
     }
