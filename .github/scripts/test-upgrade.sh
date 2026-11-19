@@ -5,7 +5,19 @@ PKG=com.example.mezany
 # Let the real v0.11 app initialize its own original database schema.
 adb install baseline/app-debug.apk
 adb shell am start -n "$PKG/.MainActivity"
-sleep 5
+# First launch may take longer than a fixed sleep on a cold API 35 emulator.
+for attempt in $(seq 1 40); do
+    if adb shell run-as "$PKG" test -s databases/mezany_local.db >/dev/null 2>&1; then
+        echo "Old APK created its original SQLite database on attempt $attempt"
+        break
+    fi
+    sleep 2
+done
+if ! adb shell run-as "$PKG" test -s databases/mezany_local.db >/dev/null 2>&1; then
+    echo "::error::Old app did not initialize its own database before upgrade"
+    adb logcat -d -s AndroidRuntime:E | tail -100 || true
+    exit 1
+fi
 adb shell am force-stop "$PKG"
 adb shell run-as "$PKG" ls -l databases
 adb exec-out run-as "$PKG" cat databases/mezany_local.db > baseline.db
