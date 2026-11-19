@@ -111,7 +111,7 @@ private fun MezanyApp() {
                                 icon={ Icon(painter=painterResource(iconId),
                                     contentDescription=translateUi(label,language),
                                     modifier=Modifier.size(24.dp),tint=Color.Unspecified) },
-                                label=if(layout.iconOnlyNavigation) null else { { Text(label,maxLines=1) } },
+                                label=if(layout.iconOnlyNavigation) null else @Composable { Text(label,maxLines=1) },
                                 alwaysShowLabel=!layout.iconOnlyNavigation,
                                 colors=NavigationBarItemDefaults.colors(
                                     selectedIconColor=MaterialTheme.colorScheme.primary,
@@ -133,7 +133,7 @@ private fun MezanyApp() {
                   ) {
                     val layout=mobileLayout(maxWidth.value,LocalDensity.current.fontScale)
                     Column(
-                        Modifier.fillMaxWidth().widthIn(max=640.dp)
+                        Modifier.widthIn(max=640.dp).fillMaxWidth()
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal=layout.horizontalGutterDp.dp,vertical=12.dp),
                         verticalArrangement=Arrangement.spacedBy(14.dp)
