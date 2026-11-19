@@ -414,6 +414,21 @@ private val nationalityUiTranslations=mapOf(
         "• La nacionalidad es opcional, no define la cocina ni se envía a IA; solo aparece en copias cifradas que creas.")
 )
 private val photoQaUiTranslations=mapOf(
+    "راجعت الصورة وأؤكد أن تصنيفها المرجعي صحيح ومستقل عن اقتراح النموذج." to arrayOf(
+        "I reviewed the photo and confirm the reference label is correct, independent of model suggestions.",
+        "Ho verificato la foto e confermo l'etichetta di riferimento indipendente dal modello.",
+        "J'ai vérifié la photo et confirme l'étiquette de référence indépendamment des suggestions du modèle.",
+        "Revisé la foto y confirmo la etiqueta de referencia sin depender de las sugerencias del modelo."),
+    "الصورة دي اتسجلت قبل كده خلال فتح المختبر الحالي؛ اختار صورة مختلفة." to arrayOf(
+        "This image was already saved during the current lab session. Choose another photo.",
+        "Questa immagine è già stata salvata nella sessione. Scegli un'altra foto.",
+        "Cette image a déjà été enregistrée pendant la session. Choisissez-en une autre.",
+        "Esta imagen ya se guardó durante la sesión. Elige otra foto."),
+    "فحص التكرار يعمل في الجلسة المفتوحة فقط باستخدام بصمة مؤقتة في الذاكرة؛ لا يكتشف التكرارات القديمة أو كل الصور المعدلة، ولا يحفظ البصمة." to arrayOf(
+        "Duplicate checking works only in this open session using an in-memory fingerprint. It cannot find older or all edited duplicates, and does not save the fingerprint.",
+        "Il controllo dei duplicati vale solo per la sessione, con impronta temporanea in memoria; non trova tutti i duplicati modificati e non salva impronte.",
+        "La détection des doublons se limite à la session, avec empreinte temporaire en mémoire. Les anciennes images et certaines variantes échappent au contrôle.",
+        "La detección de duplicados solo funciona en esta sesión con huellas temporales en memoria. No detecta variantes antiguas ni guarda huellas."),
     "تغطية عينة الصور — شروط المراجعة" to arrayOf(
         "Photo sample coverage — review prerequisites",
         "Copertura del campione fotografico — requisiti di revisione",

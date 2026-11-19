@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Optional manual real-photo QA, completely separate from the food diary.
@@ -35,6 +37,9 @@ internal fun PhotoQaLab() {
     var frozenTruth by remember { mutableStateOf("") }
     var working by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<PhotoQaSample?>(null) }
+    val sessionDuplicates=remember { PhotoQaSessionDedup() }
+    var pendingFingerprint by remember { mutableStateOf<String?>(null) }
+    var referenceConfirmed by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     var pendingCsv by remember { mutableStateOf<String?>(null) }
@@ -59,6 +64,8 @@ internal fun PhotoQaLab() {
             !working && storageError==null && samples.size<PHOTO_QA_LIMIT) {
             frozenTruth=truth
             error=null
+            referenceConfirmed=false
+            pendingFingerprint=null
             selectedUri=selected
         }
     }
@@ -74,14 +81,25 @@ internal fun PhotoQaLab() {
             val start=SystemClock.elapsedRealtime()
             val classified=classifyFoodPhoto(context,imageUri)
             val millis=SystemClock.elapsedRealtime()-start
-            val matches=foodSearchQueriesFromPhoto(classified.detectedLabels).take(8)
-            classified.bitmap.recycle()
-            pending=PhotoQaSample(
-                truth=frozenTruth,
-                suggested=matches,
-                elapsedMs=millis,
-                reviewedAtMs=System.currentTimeMillis()
-            )
+            try {
+                val fingerprint=withContext(Dispatchers.Default) {
+                    sessionPhotoFingerprint(classified.bitmap)
+                }
+                if(sessionDuplicates.alreadyAccepted(fingerprint)) {
+                    error="الصورة دي اتسجلت قبل كده خلال فتح المختبر الحالي؛ اختار صورة مختلفة."
+                } else {
+                    val matches=foodSearchQueriesFromPhoto(classified.detectedLabels).take(8)
+                    pendingFingerprint=fingerprint
+                    pending=PhotoQaSample(
+                        truth=frozenTruth,
+                        suggested=matches,
+                        elapsedMs=millis,
+                        reviewedAtMs=System.currentTimeMillis()
+                    )
+                }
+            } finally {
+                classified.bitmap.recycle()
+            }
         } catch(e:Exception) {
             error="فشل تحليل عينة الاختبار: "+(e.localizedMessage?:"تعذر قراءة الصورة")
         } finally {
@@ -140,19 +158,39 @@ internal fun PhotoQaLab() {
                 (item.suggested.take(3).joinToString("، ").ifBlank { "لا توجد اقتراحات" }))
             Text("زمن التحليل: "+item.elapsedMs+" مللي ثانية")
             Hint("دي نتيجة تجريبية وليست سعرات أو تأكيد أن الطبق اتعرف. لا تُضاف لليوميات.")
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                Checkbox(
+                    checked=referenceConfirmed,
+                    onCheckedChange={referenceConfirmed=it},
+                    modifier=Modifier.testTag("photo_qa_reference_confirm")
+                )
+                Text("راجعت الصورة وأؤكد أن تصنيفها المرجعي صحيح ومستقل عن اقتراح النموذج.")
+            }
             Button(
+                enabled=maySavePhotoQaResult(
+                    item,referenceConfirmed,pendingFingerprint,sessionDuplicates
+                ),
                 onClick={
                     try {
-                        samples=PhotoQaStore.add(context,item)
+                        val fingerprint=checkNotNull(pendingFingerprint)
+                        val updated=PhotoQaStore.add(context,item)
+                        sessionDuplicates.acceptSaved(fingerprint)
+                        samples=updated
                         pending=null
+                        pendingFingerprint=null
+                        referenceConfirmed=false
                         error=null
                     } catch(e:Exception) {
                         error="تعذر حفظ نتيجة المختبر: "+(e.localizedMessage?:"خطأ تخزين")
                     }
                 },
-                modifier=Modifier.fillMaxWidth()
+                modifier=Modifier.fillMaxWidth().testTag("photo_qa_save")
             ){Text("حفظ نتيجة الاختبار فقط")}
-            OutlinedButton(onClick={pending=null},modifier=Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick={
+                pending=null
+                pendingFingerprint=null
+                referenceConfirmed=false
+            },modifier=Modifier.fillMaxWidth()) {
                 Text("إلغاء نتيجة العينة")
             }
         }
@@ -196,6 +234,7 @@ internal fun PhotoQaLab() {
             }
         }
         Hint("اكتمال الأعداد لا يثبت دقة التعرف. لازم مراجعة الصور بواسطة بشر، ومنع تكرارها، وتنوع الإضاءة والأجهزة. لا تخزن أداة القياس الصور ولا بصماتها.")
+        Hint("فحص التكرار يعمل في الجلسة المفتوحة فقط باستخدام بصمة مؤقتة في الذاكرة؛ لا يكتشف التكرارات القديمة أو كل الصور المعدلة، ولا يحفظ البصمة.")
         if(samples.isNotEmpty()) {
             OutlinedButton(onClick={
                 pendingCsv=photoQaCsv(samples)
@@ -219,6 +258,9 @@ internal fun PhotoQaLab() {
                         samples=emptyList()
                         storageError=null
                         pending=null
+                        pendingFingerprint=null
+                        referenceConfirmed=false
+                        sessionDuplicates.clear()
                         confirmClear=false
                     } catch(e:Exception) {
                         error="تعذر مسح نتائج المختبر: "+(e.localizedMessage?:"خطأ تخزين")
