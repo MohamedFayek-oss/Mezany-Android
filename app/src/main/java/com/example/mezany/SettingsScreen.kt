@@ -13,9 +13,39 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import com.example.mezany.core.BackupCrypto
 import org.json.JSONObject
 import java.time.LocalDate
+
+/** Keep both nationality settings actions readable on compact phones. */
+@Composable
+internal fun NationalityActionButtons(
+    canSave:Boolean,canClear:Boolean,onSave:()->Unit,onClear:()->Unit
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked=mobileLayout(maxWidth.value,LocalDensity.current.fontScale).stackedFoodInputs
+        if(stacked) {
+            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Button(enabled=canSave,onClick=onSave,modifier=Modifier.fillMaxWidth()) {
+                    Text("حفظ الجنسية")
+                }
+                OutlinedButton(enabled=canClear,onClick=onClear,modifier=Modifier.fillMaxWidth()) {
+                    Text("مسح الجنسية")
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Button(enabled=canSave,onClick=onSave,modifier=Modifier.weight(1f)) {
+                    Text("حفظ الجنسية")
+                }
+                OutlinedButton(enabled=canClear,onClick=onClear,modifier=Modifier.weight(1f)) {
+                    Text("مسح الجنسية")
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun SettingsScreen(
@@ -93,26 +123,20 @@ internal fun SettingsScreen(
         )
         if(nationality.isNotBlank() && normalized==null)
             Hint("اكتب جنسية مختصرة، بحد أقصى 80 حرفًا، ومن غير سطور جديدة.")
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Button(
-                enabled=normalized!=null && normalized!=saved,
-                onClick={
-                    db.setSetting(NationalityProfile.KEY,normalized!!)
-                    nationality=normalized
-                    bump();notify("تم حفظ الجنسية محليًا")
-                },
-                modifier=Modifier.weight(1f)
-            ){Text("حفظ الجنسية")}
-            OutlinedButton(
-                enabled=saved!=null || nationality.isNotBlank(),
-                onClick={
-                    db.deleteSetting(NationalityProfile.KEY)
-                    nationality=""
-                    bump();notify("تم مسح الجنسية من الملف الشخصي")
-                },
-                modifier=Modifier.weight(1f)
-            ){Text("مسح الجنسية")}
-        }
+        NationalityActionButtons(
+            canSave=normalized!=null && normalized!=saved,
+            canClear=saved!=null || nationality.isNotBlank(),
+            onSave={
+                db.setSetting(NationalityProfile.KEY,normalized!!)
+                nationality=normalized
+                bump();notify("تم حفظ الجنسية محليًا")
+            },
+            onClear={
+                db.deleteSetting(NationalityProfile.KEY)
+                nationality=""
+                bump();notify("تم مسح الجنسية من الملف الشخصي")
+            }
+        )
         Hint("اختياري تمامًا. يُحفظ على جهازك وضمن النسخة الاحتياطية المشفرة فقط؛ لن يُرسل إلى AI أو يُستخدم لترشيح وجبات بدون موافقة منفصلة مستقبلًا.")
     }
     InfoCard("أهداف الجسم والتقديرات"){
