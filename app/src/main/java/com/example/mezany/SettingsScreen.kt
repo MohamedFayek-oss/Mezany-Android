@@ -194,6 +194,16 @@ internal fun SettingsScreen(
             OutlinedButton(onClick={pendingRestore=null}){Text("إلغاء الاسترجاع")}
         }
     }
+    InfoCard("إصدار التطبيق") {
+        // Read the version from this installed APK, not a handwritten label.
+        val installedVersion=remember(context) {
+            runCatching {
+                context.packageManager.getPackageInfo(context.packageName,0).versionName
+            }.getOrNull().orEmpty()
+        }
+        Text(installedVersion.ifBlank { "—" })
+        Hint("تأكد من رقم الإصدار بعد التحديث. لا تحذف التطبيق أو بياناته لتثبيت نسخة جديدة.")
+    }
     InfoCard("سياسة الخصوصية المحلية"){
         Text("• لا يوجد حساب أو رفع تلقائي لبياناتك الشخصية.")
         Text("• عند الضغط على «ابحث أونلاين» فقط، يُرسل اسم المنتج أو الباركود إلى Open Food Facts؛ أما سجل الأكل والوزن فلا يُرسلان.")
