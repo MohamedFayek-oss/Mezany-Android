@@ -74,6 +74,16 @@ class UiLocalizationTest {
         assertEquals(saved,translateUi(saved,"en"))
     }
 
+    @Test fun installedVersionScreenIsTranslatedWithoutChangingVersionNumber() {
+        val title="إصدار التطبيق"
+        val safety="تأكد من رقم الإصدار بعد التحديث. لا تحذف التطبيق أو بياناته لتثبيت نسخة جديدة."
+        for(lang in listOf("en","it","fr","es")) {
+            assertNotEquals(title,translateUi(title,lang))
+            assertNotEquals(safety,translateUi(safety,lang))
+            assertEquals("0.13.0-beta",translateUi("0.13.0-beta",lang))
+        }
+    }
+
     @Test fun fallbackKeepsUntranslatedOrUserTextExactly() {
         val personValue="الطعام الذي سجلته اليوم: 250"
         assertEquals(personValue,translateUi(personValue,"fr"))
