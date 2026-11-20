@@ -506,12 +506,20 @@ private val finishQaUiTranslations=mapOf(
     "محتويات النسخة:" to arrayOf(
         "Backup contents:", "Contenuto del backup:", "Contenu de la sauvegarde :", "Contenido de la copia:")
 )
+private val versionUiTranslations=mapOf(
+    "إصدار التطبيق" to arrayOf("App version", "Versione app", "Version de l'application", "Versión de la aplicación"),
+    "تأكد من رقم الإصدار بعد التحديث. لا تحذف التطبيق أو بياناته لتثبيت نسخة جديدة." to arrayOf(
+        "Check the version after updating. Do not uninstall the app or erase its data to update.",
+        "Controlla la versione dopo l'aggiornamento. Non disinstallare l'app né cancellarne i dati.",
+        "Vérifiez la version après la mise à jour. Ne désinstallez pas l'application et n'effacez pas ses données.",
+        "Comprueba la versión tras actualizar. No desinstales la aplicación ni borres sus datos.")
+)
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
-    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text])?.let{return it[idx]}
+    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
     val prefixes=listOf(
         "مصدر القيمة: " to arrayOf("Source: ","Fonte: ","Source : ","Fuente: "),
