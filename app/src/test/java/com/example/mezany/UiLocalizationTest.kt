@@ -80,7 +80,7 @@ class UiLocalizationTest {
         for(lang in listOf("en","it","fr","es")) {
             assertNotEquals(title,translateUi(title,lang))
             assertNotEquals(safety,translateUi(safety,lang))
-            assertEquals("0.13.1-beta",translateUi("0.13.1-beta",lang))
+            assertEquals("0.13.2-beta",translateUi("0.13.2-beta",lang))
         }
     }
 
