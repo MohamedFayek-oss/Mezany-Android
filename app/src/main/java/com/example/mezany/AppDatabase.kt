@@ -130,6 +130,8 @@ internal class AppDatabase(
             "protein100" to protein,"source" to provenance),"id=?",arrayOf(id.toString()))
     }
     fun meals(date:String):List<Meal> = select("SELECT * FROM meals WHERE date=? ORDER BY created_ms DESC, id DESC",arrayOf(date),::parseMeal)
+    /** Latest day containing an actual saved meal, independently of today's filter. */
+    fun latestMealDate():String? = select("SELECT date FROM meals ORDER BY date DESC LIMIT 1") { it.text("date") }.firstOrNull()
     private fun parseMeal(c:Cursor)=Meal(c.long("id"),c.text("date"),c.text("meal_group"),c.text("food_name"),c.double("grams"),c.double("kcal100"),c.double("protein100"),c.double("kcal"),c.double("protein"),c.text("source"),if(c.isNull(c.getColumnIndexOrThrow("batch_id")))null else c.long("batch_id"),c.long("created_ms"))
     fun saveMeal(date:String, group:String, name:String, grams:Double, kcal100:Double, protein100:Double, source:String, batchId:Long?=null, id:Long?=null): Long {
         LocalDate.parse(date); require(name.isNotBlank() && group.isNotBlank())
