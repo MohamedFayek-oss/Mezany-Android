@@ -76,6 +76,30 @@ class FoodDiaryDateUiTest {
         }
     }
 
+    @Test fun summaryTilesStackAtLargeFontWithoutHorizontalOverlap() {
+        rule.setContent {
+            val density=LocalDensity.current
+            CompositionLocalProvider(
+                LocalLayoutDirection provides LayoutDirection.Rtl,
+                LocalDensity provides Density(density.density,1.6f)
+            ) {
+                MaterialTheme {
+                    Box(Modifier.width(320.dp).testTag("food_viewport")) {
+                        FoodDiarySummary(kcal=540.0,protein=34.5)
+                    }
+                }
+            }
+        }
+        val viewport=rule.onNodeWithTag("food_viewport").getUnclippedBoundsInRoot()
+        val kcal=rule.onNodeWithTag("food_kcal_summary").getUnclippedBoundsInRoot()
+        val protein=rule.onNodeWithTag("food_protein_summary").getUnclippedBoundsInRoot()
+        assertTrue("Large-font metric cards must stack vertically",kcal.bottom<=protein.top)
+        assertTrue(kcal.left>=viewport.left && kcal.right<=viewport.right)
+        assertTrue(protein.left>=viewport.left && protein.right<=viewport.right)
+        rule.onNodeWithText("540").assertExists()
+        rule.onNodeWithText("34.5").assertExists()
+    }
+
     @Test fun navigationControlsFitCompactRtlViewportWithLargeFontAndChangeSelectedDate() {
         rule.setContent {
             var selectedDay by remember { mutableStateOf("2026-11-21") }
