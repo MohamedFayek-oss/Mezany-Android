@@ -554,19 +554,20 @@ private val photoAndTypingTranslations=mapOf(
 )
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
+private val dynamicUiPrefixes=listOf(
+    "مصدر القيمة: " to arrayOf("Source: ","Fonte: ","Source : ","Fuente: "),
+    "المنطقة: " to arrayOf("Region: ","Zona: ","Région : ","Zona: "),
+    "آخر وزن: " to arrayOf("Latest weight: ","Ultimo peso: ","Dernier poids : ","Último peso: "),
+    "نتائج البحث: " to arrayOf("Search results: ","Risultati: ","Résultats : ","Resultados: "),
+    "آخر قراءة: " to arrayOf("Latest reading: ","Ultima lettura: ","Dernière mesure : ","Última lectura: ")
+)
+
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
     (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text] ?: foodDiaryPolishTranslations[text] ?: photoAndTypingTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
-    val prefixes=listOf(
-        "مصدر القيمة: " to arrayOf("Source: ","Fonte: ","Source : ","Fuente: "),
-        "المنطقة: " to arrayOf("Region: ","Zona: ","Région : ","Zona: "),
-        "آخر وزن: " to arrayOf("Latest weight: ","Ultimo peso: ","Dernier poids : ","Último peso: "),
-        "نتائج البحث: " to arrayOf("Search results: ","Risultati: ","Résultats : ","Resultados: "),
-        "آخر قراءة: " to arrayOf("Latest reading: ","Ultima lettura: ","Dernière mesure : ","Última lectura: ")
-    )
-    for((prefix,translated) in prefixes)if(text.startsWith(prefix))
+    for((prefix,translated) in dynamicUiPrefixes)if(text.startsWith(prefix))
         return translated[idx]+translateUi(text.substring(prefix.length),language)
     return text
 }
