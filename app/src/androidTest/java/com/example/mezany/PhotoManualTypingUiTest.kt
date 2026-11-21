@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -72,15 +73,11 @@ class PhotoManualTypingUiTest {
             }
         }
         rule.waitUntil(12_000) {
-            rule.onNodeWithTag("search_status").fetchSemanticsNode()
-                .config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
-                ?.any { it.text=="READY:رز" } == true
+            rule.onAllNodesWithText("READY:رز").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithTag("search_input").performTextReplacement("فراخ")
         rule.waitUntil(12_000) {
-            rule.onNodeWithTag("search_status").fetchSemanticsNode()
-                .config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)
-                ?.any { it.text=="READY:فراخ" } == true
+            rule.onAllNodesWithText("READY:فراخ").fetchSemanticsNodes().isNotEmpty()
         }
         assertTrue(db.meals("2026-11-21").isEmpty())
     }
