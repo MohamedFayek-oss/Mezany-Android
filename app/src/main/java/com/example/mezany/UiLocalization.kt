@@ -537,12 +537,27 @@ private val foodDiaryPolishTranslations=mapOf(
         "Les anciens repas apparaissent à leur date d'enregistrement. Utilisez le bouton ci-dessus pour retrouver le dernier jour enregistré.",
         "Las comidas anteriores aparecen al elegir su fecha. Usa el botón de arriba para ir al último día registrado.")
 )
+private val photoAndTypingTranslations=mapOf(
+    "التصوير يعمل بتحليل محلي محدود. لا يمكن استخراج مكونات الطبق المصري أو وزنه وسعراته تلقائيًا؛ Gemini غير متصل." to arrayOf(
+        "Photo analysis is limited and on-device. It cannot automatically identify an Egyptian dish's ingredients, weight or calories; Gemini is not connected.",
+        "L'analisi foto è limitata e locale. Non può identificare automaticamente ingredienti, peso o calorie del piatto; Gemini non è collegato.",
+        "L'analyse photo locale est limitée. Elle ne peut pas identifier automatiquement les ingrédients, le poids ou les calories ; Gemini n'est pas connecté.",
+        "El análisis local de fotos es limitado. No puede identificar automáticamente ingredientes, peso ni calorías; Gemini no está conectado."),
+    "تم تحليل الصورة على الموبايل. التصنيفات التالية عامة وقد لا تصف الطبق الحقيقي." to arrayOf(
+        "Photo analyzed on your device. The following labels are general and may not describe the actual dish.",
+        "Foto analizzata sul dispositivo. Le categorie sono generiche e potrebbero non descrivere il piatto.",
+        "Photo analysée sur cet appareil. Les catégories sont générales et peuvent ne pas décrire le plat.",
+        "Foto analizada en el dispositivo. Las categorías son generales y pueden no describir el plato."),
+    "جاري البحث في قاعدة الأكل..." to arrayOf(
+        "Searching the food catalog...", "Ricerca nel catalogo alimentare...",
+        "Recherche dans le catalogue d'aliments...", "Buscando en el catálogo de alimentos...")
+)
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
-    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text] ?: foodDiaryPolishTranslations[text])?.let{return it[idx]}
+    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text] ?: foodDiaryPolishTranslations[text] ?: photoAndTypingTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
     val prefixes=listOf(
         "مصدر القيمة: " to arrayOf("Source: ","Fonte: ","Source : ","Fuente: "),
