@@ -101,6 +101,22 @@ class UiLocalizationTest {
         }
     }
 
+    @Test fun photoLimitationsAndDebouncedSearchStatusTranslateWithoutChangingUserData() {
+        val labels=listOf(
+            "التصوير يعمل بتحليل محلي محدود. لا يمكن استخراج مكونات الطبق المصري أو وزنه وسعراته تلقائيًا؛ Gemini غير متصل.",
+            "تم تحليل الصورة على الموبايل. التصنيفات التالية عامة وقد لا تصف الطبق الحقيقي.",
+            "جاري البحث في قاعدة الأكل..."
+        )
+        for(lang in listOf("en","it","fr","es")) {
+            for(label in labels) {
+                assertNotEquals("Missing $lang photo/performance label: $label",
+                    label,translateUi(label,lang))
+            }
+            val userFood="كشري بصلصة حارة"
+            assertEquals(userFood,translateUi(userFood,lang))
+        }
+    }
+
     @Test fun fallbackKeepsUntranslatedOrUserTextExactly() {
         val personValue="الطعام الذي سجلته اليوم: 250"
         assertEquals(personValue,translateUi(personValue,"fr"))
