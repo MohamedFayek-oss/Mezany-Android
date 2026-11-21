@@ -117,6 +117,19 @@ class UiLocalizationTest {
         }
     }
 
+    @Test fun redesignedBodyModelLabelsTranslateAcrossLanguages() {
+        val keys=listOf(
+            "مجسم تشريحي توضيحي محسّن — دوّره بإصبعك أو شريط الدوران",
+            "المس على المنطقة في المجسم أو اخترها من القائمة:",
+            "المجسم تشريحي عام، ليس صورة دقيقة لجسمك؛ تناسب الكتفين تقريبي فقط."
+        )
+        for(language in listOf("en","it","fr","es")) {
+            for(key in keys)
+                assertNotEquals("Missing body model label for $language: $key",
+                    key,translateUi(key,language))
+        }
+    }
+
     @Test fun fallbackKeepsUntranslatedOrUserTextExactly() {
         val personValue="الطعام الذي سجلته اليوم: 250"
         assertEquals(personValue,translateUi(personValue,"fr"))
