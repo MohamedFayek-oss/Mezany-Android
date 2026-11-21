@@ -72,7 +72,7 @@ private fun MezanyApp() {
     val scale = rememberScaleConnection()
     val bump:()->Unit = {refresh++}
     val notify:(String)->Unit = { msg-> Toast.makeText(context,msg,Toast.LENGTH_LONG).show() }
-    val colors = lightColorScheme(
+    val colors = remember { lightColorScheme(
         primary=Color(0xff0E5A44), onPrimary=Color.White,
         primaryContainer=Color(0xffD9F3E6), onPrimaryContainer=Color(0xff123C30),
         secondary=Color(0xff2E8B6B), secondaryContainer=Color(0xffF7E9CD),
@@ -80,7 +80,7 @@ private fun MezanyApp() {
         surface=Color.White,surfaceVariant=Color(0xffEAF5EE),
         onSurface=Color(0xff183E33),
         onSurfaceVariant=Color(0xff596C61), outline=Color(0xffDFE6D9)
-    )
+    ) }
     CompositionLocalProvider(
         LocalMezanyLanguage provides language,
         LocalLayoutDirection provides if(language=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr

@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
@@ -68,13 +69,11 @@ internal fun MealPhotoAssistant(
     var preview by remember {mutableStateOf<MealPhotoPreview?>(null)}
     var loading by remember {mutableStateOf(false)}
     var error by remember {mutableStateOf<String?>(null)}
-    var writtenName by rememberSaveable {mutableStateOf("")}
-    var portionGrams by rememberSaveable {mutableStateOf("")}
     val context=LocalContext.current
     val picker=rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { selected ->
-        if(selected!=null){uri=selected;preview=null;error=null;portionGrams=""}
+        if(selected!=null){uri=selected;preview=null;error=null}
     }
     LaunchedEffect(uri) {
         val value=uri?:return@LaunchedEffect
@@ -86,7 +85,7 @@ internal fun MealPhotoAssistant(
         }finally{CameraPhotoCapture.deleteTempUri(context,value);loading=false;uri=null}
     }
     InfoCard("مساعد الوجبة من صورة — ذكاء اصطناعي محلي") {
-        Text("اختار صورة للوجبة. النموذج ممكن يقترح أنواع أكل عامة؛ مش بيقدر وزنها أو سعراتها من الصورة.",
+        Text("التصوير يعمل بتحليل محلي محدود. لا يمكن استخراج مكونات الطبق المصري أو وزنه وسعراته تلقائيًا؛ Gemini غير متصل.",
             style=MaterialTheme.typography.bodyMedium)
         Button(onClick={picker.launch(PickVisualMediaRequest(
             ActivityResultContracts.PickVisualMedia.ImageOnly))},
@@ -95,7 +94,7 @@ internal fun MealPhotoAssistant(
         }
         CameraCaptureButton(
             label="تصوير الوجبة بالكاميرا", enabled=!loading,
-            onCaptured={ captured -> uri=captured;preview=null;error=null;portionGrams="" },
+            onCaptured={ captured -> uri=captured;preview=null;error=null },
             onError={ error=it }
         )
         if(loading){
@@ -108,6 +107,7 @@ internal fun MealPhotoAssistant(
                 contentDescription="صورة الوجبة المختارة",
                 contentScale=ContentScale.Fit,
                 modifier=Modifier.fillMaxWidth().heightIn(max=320.dp))
+            Hint("تم تحليل الصورة على الموبايل. التصنيفات التالية عامة وقد لا تصف الطبق الحقيقي.")
             if(result.detectedLabels.isEmpty()) {
                 Hint("النموذج لم يتعرف على تفاصيل كافية؛ استخدم البحث اليدوي في قاعدة الأكل.")
             }else {
@@ -117,11 +117,47 @@ internal fun MealPhotoAssistant(
                         style=MaterialTheme.typography.bodySmall)
                 }
             }
+            key(result) {
+                PhotoSuggestedFoods(db,result.detectedLabels,onSearch,onChoose)
+            }
+            OutlinedButton(onClick={preview=null;uri=null},
+                modifier=Modifier.fillMaxWidth()) {Text("مسح صورة الوجبة من الشاشة")}
+        }
+        PhotoManualFoodSearch(onSearch)
+        HorizontalDivider()
+        Hint("السعرات لا تُضاف للسجل إلا بعد اختيار الصنف وكتابة وزن الحصة ومراجعة القيمة. الصورة لا تُخزَّن ولا تُرفع للخادم.")
+        Hint("التصنيف العام قد يخطئ في الأكلات المصرية والمخلوطة. ما زلنا لا نستنتج المقادير أو الزيوت من الصورة.")
+    }
+}
+
+/** Each keystroke only recomposes this small input, not the bitmap or image labels. */
+@Composable
+internal fun PhotoManualFoodSearch(onSearch:(String)->Unit) {
+    var writtenName by rememberSaveable { mutableStateOf("") }
+        OutlinedTextField(value=writtenName,onValueChange={writtenName=it},
+            label={Text("أو اكتب اسم الأكل بنفسك")},
+            modifier=Modifier.fillMaxWidth().testTag("photo_manual_food_name"),singleLine=true)
+        Button(enabled=writtenName.isNotBlank(),onClick={
+            onSearch(writtenName.trim())
+        },modifier=Modifier.fillMaxWidth()) {
+            Text("البحث عن الوجبة ثم تحديد الوزن")
+        }
+}
+
+@Composable
+private fun PhotoSuggestedFoods(
+    db:AppDatabase,
+    labels:List<Pair<String,Float>>,
+    onSearch:(String)->Unit,
+    onChoose:(Food,Double)->Unit
+) {
+    // Portion edits must not recompose the decoded photo.
+    var portionGrams by remember { mutableStateOf("") }
             // A low-confidence label must not bypass the candidate threshold
             // through the wider manual-search buttons.
-            val guesses=foodSearchQueriesFromPhoto(result.detectedLabels)
-            val suggested=remember(result.detectedLabels) {
-                suggestedFoodsFromPhoto(result.detectedLabels,db::foods)
+    val guesses=foodSearchQueriesFromPhoto(labels)
+    val suggested=remember(labels) {
+                suggestedFoodsFromPhoto(labels,db::foods)
             }
             if(suggested.isEmpty()) {
                 Hint("لا توجد مطابقة محددة من الصورة مع قاعدة الأكل. استخدم البحث اليدوي.")
@@ -135,7 +171,7 @@ internal fun MealPhotoAssistant(
                     onValueChange={portionGrams=it},
                     label={Text("وزن الحصة الفعلي بالجرام — مطلوب")},
                     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),
-                    modifier=Modifier.fillMaxWidth(),
+                    modifier=Modifier.fillMaxWidth().testTag("photo_portion_grams"),
                     singleLine=true
                 )
                 val portion=parseNumber(portionGrams)?.takeIf { it>0.0 && it<=5000.0 }
@@ -171,19 +207,4 @@ internal fun MealPhotoAssistant(
                     }
                 }
             }
-            OutlinedButton(onClick={preview=null;uri=null},
-                modifier=Modifier.fillMaxWidth()) {Text("مسح صورة الوجبة من الشاشة")}
-        }
-        OutlinedTextField(value=writtenName,onValueChange={writtenName=it},
-            label={Text("أو اكتب اسم الأكل بنفسك")},
-            modifier=Modifier.fillMaxWidth(),singleLine=true)
-        Button(enabled=writtenName.isNotBlank(),onClick={
-            onSearch(writtenName.trim())
-        },modifier=Modifier.fillMaxWidth()) {
-            Text("البحث عن الوجبة ثم تحديد الوزن")
-        }
-        HorizontalDivider()
-        Hint("السعرات لا تُضاف للسجل إلا بعد اختيار الصنف وكتابة وزن الحصة ومراجعة القيمة. الصورة لا تُخزَّن ولا تُرفع للخادم.")
-        Hint("التصنيف العام قد يخطئ في الأكلات المصرية والمخلوطة. ما زلنا لا نستنتج المقادير أو الزيوت من الصورة.")
-    }
 }

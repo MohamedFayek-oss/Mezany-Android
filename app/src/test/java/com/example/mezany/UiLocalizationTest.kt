@@ -80,7 +80,7 @@ class UiLocalizationTest {
         for(lang in listOf("en","it","fr","es")) {
             assertNotEquals(title,translateUi(title,lang))
             assertNotEquals(safety,translateUi(safety,lang))
-            assertEquals("0.13.1-beta",translateUi("0.13.1-beta",lang))
+            assertEquals("0.13.2-beta",translateUi("0.13.2-beta",lang))
         }
     }
 
@@ -98,6 +98,22 @@ class UiLocalizationTest {
                     key,translateUi(key,language))
             }
             assertEquals("2026-11-19",translateUi("2026-11-19",language))
+        }
+    }
+
+    @Test fun photoLimitationsAndDebouncedSearchStatusTranslateWithoutChangingUserData() {
+        val labels=listOf(
+            "التصوير يعمل بتحليل محلي محدود. لا يمكن استخراج مكونات الطبق المصري أو وزنه وسعراته تلقائيًا؛ Gemini غير متصل.",
+            "تم تحليل الصورة على الموبايل. التصنيفات التالية عامة وقد لا تصف الطبق الحقيقي.",
+            "جاري البحث في قاعدة الأكل..."
+        )
+        for(lang in listOf("en","it","fr","es")) {
+            for(label in labels) {
+                assertNotEquals("Missing $lang photo/performance label: $label",
+                    label,translateUi(label,lang))
+            }
+            val userFood="كشري بصلصة حارة"
+            assertEquals(userFood,translateUi(userFood,lang))
         }
     }
 
