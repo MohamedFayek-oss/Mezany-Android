@@ -77,14 +77,14 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
         name=foodName;grams=number(weight);kcal100=number(calories);protein100=number(protein);source=src
         editingId=edit;mealGroup=group;review=false;duplicateAllowed=false;tab="add"
     }
-    SectionTitle("أكلي", "الوجبات والوصفات والحلة الذكية — $day")
+    SectionTitle("أكلي", "الوجبات والوصفات والحلة الذكية")
     if(tab=="diary") {
         FoodDateNavigator(day=day,latestMealDate=latestMealDate,onDate={chosen->
             if(chosen!=day) {
                 // A draft or editing target from another day must never be
                 // reused when the selected day changes.
                 editingId=null;review=false;duplicateAllowed=false
-                name="";foodQuery="";grams="100";kcal100="";protein100=""
+                name="";foodQuery="";grams="100";kcal100="";protein100="";source="مدخل يدوي";mealGroup="غداء"
                 undo=null
                 onDate(chosen)
             }
