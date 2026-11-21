@@ -24,11 +24,11 @@ class AppVersionSettingsUiTest {
     @Test fun betaVersionIsMonotonicAndDisplayedFromInstalledPackage() {
         val context=ApplicationProvider.getApplicationContext<android.content.Context>()
         val pkg=context.packageManager.getPackageInfo(context.packageName,0)
-        assertEquals(16L,pkg.longVersionCode)
-        assertEquals("0.13.0-beta",pkg.versionName)
+        assertEquals(17L,pkg.longVersionCode)
+        assertEquals("0.13.1-beta",pkg.versionName)
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.onNodeWithText("إعدادات").performClick()
-            compose.onNodeWithText("0.13.0-beta").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("0.13.1-beta").performScrollTo().assertIsDisplayed()
         }
     }
 }
