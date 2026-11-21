@@ -80,7 +80,24 @@ class UiLocalizationTest {
         for(lang in listOf("en","it","fr","es")) {
             assertNotEquals(title,translateUi(title,lang))
             assertNotEquals(safety,translateUi(safety,lang))
-            assertEquals("0.13.0-beta",translateUi("0.13.0-beta",lang))
+            assertEquals("0.13.1-beta",translateUi("0.13.1-beta",lang))
+        }
+    }
+
+    @Test fun selectedMealDayControlsAndEmptyStatesTranslateAcrossLanguages() {
+        val keys=listOf(
+            "الوجبات والوصفات والحلة الذكية","تاريخ الوجبات","اليوم","يوم سابق",
+            "العودة لليوم","آخر يوم مسجل",
+            "لا توجد وجبات للتاريخ المختار",
+            "الوجبات القديمة بتظهر لما تختار تاريخ تسجيلها. تقدر ترجع لآخر يوم مسجل من الزر اللي فوق.",
+            "لسه مفيش وجبات مسجلة. ابدأ بإضافة أول وجبة."
+        )
+        for(language in listOf("en","it","fr","es")) {
+            for(key in keys) {
+                assertNotEquals("Missing $language diary translation: $key",
+                    key,translateUi(key,language))
+            }
+            assertEquals("2026-11-19",translateUi("2026-11-19",language))
         }
     }
 

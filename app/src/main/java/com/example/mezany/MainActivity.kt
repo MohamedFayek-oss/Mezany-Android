@@ -145,7 +145,7 @@ private fun MezanyApp() {
                     ) {
                     when(screen) {
                         "home" -> BrandHomeScreen(db,day,refresh,health.status,health.askPermission,scale.state,onDate={day=it},onFood={screen="food"},onActivity={screen="activity"},onBody={screen="body"},onReports={screen="reports"},bump=bump)
-                        "food" -> FoodScreen(db,day,refresh,bump,notify)
+                        "food" -> FoodScreen(db,day,refresh,bump,notify,onDate={day=it})
                         "activity" -> ActivityScreen(db,day,refresh,health.status,health.askPermission,health.background,health.requestBackgroundPermission)
                         "body" -> BodyScreen(db,refresh,bump,notify,scale.state,scale.requestPermission)
                         "reports" -> ReportsScreen(db,refresh,bump,notify)

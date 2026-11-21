@@ -57,7 +57,7 @@ internal fun FoodPortionFields(
 }
 
 @Composable
-internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,notify:(String)->Unit) {
+internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,notify:(String)->Unit,onDate:(String)->Unit) {
     var tab by rememberSaveable {mutableStateOf("diary")}
     var foodQuery by rememberSaveable {mutableStateOf("")}
     var name by rememberSaveable {mutableStateOf("")}
@@ -71,12 +71,25 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
     var duplicateAllowed by rememberSaveable {mutableStateOf(false)}
     var undo by remember {mutableStateOf<Meal?>(null)}
     val currentMeals=remember(day,refresh){db.meals(day)}
+    val latestMealDate=remember(refresh){db.latestMealDate()}
 
     fun loadDraft(foodName:String,weight:Double,calories:Double,protein:Double,src:String,edit:Long?=null,group:String="غداء") {
         name=foodName;grams=number(weight);kcal100=number(calories);protein100=number(protein);source=src
         editingId=edit;mealGroup=group;review=false;duplicateAllowed=false;tab="add"
     }
-    SectionTitle("أكلي", "الوجبات والوصفات والحلة الذكية — $day")
+    SectionTitle("أكلي", "الوجبات والوصفات والحلة الذكية")
+    if(tab=="diary") {
+        FoodDateNavigator(day=day,latestMealDate=latestMealDate,onDate={chosen->
+            if(chosen!=day) {
+                // A draft or editing target from another day must never be
+                // reused when the selected day changes.
+                editingId=null;review=false;duplicateAllowed=false
+                name="";foodQuery="";grams="100";kcal100="";protein100="";source="مدخل يدوي";mealGroup="غداء"
+                undo=null
+                onDate(chosen)
+            }
+        })
+    }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
         listOf("diary" to "اليوميات", "add" to "+ وجبة", "presets" to "محفوظة").forEach{(key,text)->
             FilterChip(selected=tab==key,onClick={tab=key},label={Text(text)})
@@ -90,7 +103,11 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
     when(tab) {
         "diary" -> {
             InfoCard("سجل الطعام") {
-                LabeledNumber("السعرات المسجلة", "${number(currentMeals.sumOf{it.kcal},0)} سعرة", "البروتين ${number(currentMeals.sumOf{it.protein})} جم")
+                if(currentMeals.isEmpty()) {
+                    FoodDiaryEmpty(hasRecordedMeals=latestMealDate!=null,onAddMeal={tab="add"})
+                } else {
+                    FoodDiarySummary(currentMeals.sumOf{it.kcal},currentMeals.sumOf{it.protein})
+                }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,
                     verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                     Text("اكتمال تسجيل اليوم",modifier=Modifier.weight(1f))
@@ -102,10 +119,19 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                     FilterChip(selected=!chronological,onClick={db.setSetting("meal_view","groups");bump()},label={Text("حسب الوجبة")})
                     FilterChip(selected=chronological,onClick={db.setSetting("meal_view","chronological");bump()},label={Text("بالوقت")})
                 }
-                if(currentMeals.isEmpty())Hint("لا توجد وجبات مسجلة لهذا اليوم.")
+                // The empty-state card above explains this date filter explicitly.
                 val groups=if(chronological) listOf("السجل الزمني" to currentMeals) else listOf("فطار","غداء","عشاء","تخاطيف").map{label->label to currentMeals.filter{it.group==label}}
                 for((group,list) in groups) if(list.isNotEmpty()) {
-                    Text(group,style=MaterialTheme.typography.titleSmall)
+                    Surface(
+                        color=MaterialTheme.colorScheme.surfaceVariant,
+                        shape=androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+                    ) {
+                        Text(group,
+                            style=MaterialTheme.typography.titleSmall,
+                            color=MaterialTheme.colorScheme.primary,
+                            fontWeight=FontWeight.SemiBold,
+                            modifier=Modifier.padding(horizontal=12.dp,vertical=8.dp))
+                    }
                     list.forEach {meal->
                         HorizontalDivider()
                         Text("${meal.foodName} — ${number(meal.grams,0)} جم",fontWeight=FontWeight.SemiBold)

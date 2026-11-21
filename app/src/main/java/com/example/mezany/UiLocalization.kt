@@ -514,12 +514,35 @@ private val versionUiTranslations=mapOf(
         "Vérifiez la version après la mise à jour. Ne désinstallez pas l'application et n'effacez pas ses données.",
         "Comprueba la versión tras actualizar. No desinstales la aplicación ni borres sus datos.")
 )
+private val foodDiaryPolishTranslations=mapOf(
+    "الوجبات والوصفات والحلة الذكية" to arrayOf("Meals, recipes and smart pot", "Pasti, ricette e pentola smart", "Repas, recettes et marmite intelligente", "Comidas, recetas y olla inteligente"),
+    "تاريخ الوجبات" to arrayOf("Meal date", "Data dei pasti", "Date des repas", "Fecha de comidas"),
+    "اليوم" to arrayOf("Today", "Oggi", "Aujourd’hui", "Hoy"),
+    "يوم سابق" to arrayOf("Past day", "Giorno precedente", "Jour précédent", "Día anterior"),
+    "العودة لليوم" to arrayOf("Back to today", "Torna a oggi", "Revenir à aujourd’hui", "Volver a hoy"),
+    "آخر يوم مسجل" to arrayOf("Latest logged day", "Ultimo giorno registrato", "Dernier jour enregistré", "Último día registrado"),
+    "لسه مفيش وجبات مسجلة. ابدأ بإضافة أول وجبة." to arrayOf(
+        "No meals logged yet. Start by adding your first meal.",
+        "Non hai ancora registrato pasti. Inizia aggiungendo il primo pasto.",
+        "Aucun repas enregistré pour le moment. Ajoutez votre premier repas.",
+        "Aún no has registrado comidas. Empieza por añadir la primera."),
+    "لا توجد وجبات للتاريخ المختار" to arrayOf(
+        "No meals on the selected date",
+        "Nessun pasto nella data selezionata",
+        "Aucun repas à la date choisie",
+        "No hay comidas en la fecha elegida"),
+    "الوجبات القديمة بتظهر لما تختار تاريخ تسجيلها. تقدر ترجع لآخر يوم مسجل من الزر اللي فوق." to arrayOf(
+        "Older meals appear when you choose their recorded date. Use the button above to jump to your latest logged day.",
+        "I pasti precedenti compaiono selezionando la data giusta. Usa il pulsante sopra per passare all'ultimo giorno registrato.",
+        "Les anciens repas apparaissent à leur date d'enregistrement. Utilisez le bouton ci-dessus pour retrouver le dernier jour enregistré.",
+        "Las comidas anteriores aparecen al elegir su fecha. Usa el botón de arriba para ir al último día registrado.")
+)
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
-    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text])?.let{return it[idx]}
+    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text] ?: foodDiaryPolishTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
     val prefixes=listOf(
         "مصدر القيمة: " to arrayOf("Source: ","Fonte: ","Source : ","Fuente: "),
