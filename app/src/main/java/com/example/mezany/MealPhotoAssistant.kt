@@ -136,7 +136,7 @@ internal fun PhotoManualFoodSearch(onSearch:(String)->Unit) {
     var writtenName by rememberSaveable { mutableStateOf("") }
         OutlinedTextField(value=writtenName,onValueChange={writtenName=it},
             label={Text("أو اكتب اسم الأكل بنفسك")},
-            modifier=Modifier.fillMaxWidth(),singleLine=true)
+            modifier=Modifier.fillMaxWidth().testTag("photo_manual_food_name"),singleLine=true)
         Button(enabled=writtenName.isNotBlank(),onClick={
             onSearch(writtenName.trim())
         },modifier=Modifier.fillMaxWidth()) {
@@ -171,7 +171,7 @@ private fun PhotoSuggestedFoods(
                     onValueChange={portionGrams=it},
                     label={Text("وزن الحصة الفعلي بالجرام — مطلوب")},
                     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),
-                    modifier=Modifier.fillMaxWidth(),
+                    modifier=Modifier.fillMaxWidth().testTag("photo_portion_grams"),
                     singleLine=true
                 )
                 val portion=parseNumber(portionGrams)?.takeIf { it>0.0 && it<=5000.0 }
