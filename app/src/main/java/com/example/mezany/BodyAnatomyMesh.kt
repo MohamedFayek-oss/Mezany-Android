@@ -118,7 +118,7 @@ internal fun buildAnatomicalBodyMesh(
         when {
             height >= .04f -> "chest"
             height >= -.26f -> "abdomen"
-            height >= -.42f -> "waist"
+            height >= -.49f -> "waist"
             else -> "hips"
         }
     })
