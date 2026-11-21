@@ -104,7 +104,7 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
         "diary" -> {
             InfoCard("سجل الطعام") {
                 if(currentMeals.isEmpty()) {
-                    FoodDiaryEmpty(onAddMeal={tab="add"})
+                    FoodDiaryEmpty(hasRecordedMeals=latestMealDate!=null,onAddMeal={tab="add"})
                 } else {
                     FoodDiarySummary(currentMeals.sumOf{it.kcal},currentMeals.sumOf{it.protein})
                 }
