@@ -552,6 +552,23 @@ private val photoAndTypingTranslations=mapOf(
         "Searching the food catalog...", "Ricerca nel catalogo alimentare...",
         "Recherche dans le catalogue d'aliments...", "Buscando en el catálogo de alimentos...")
 )
+private val anatomicalModelTranslations=mapOf(
+    "مجسم تشريحي توضيحي محسّن — دوّره بإصبعك أو شريط الدوران" to arrayOf(
+        "Improved anatomical illustration — rotate by dragging or using the slider.",
+        "Illustrazione anatomica migliorata — ruota trascinando o con il cursore.",
+        "Illustration anatomique améliorée — faites tourner avec le doigt ou le curseur.",
+        "Ilustración anatómica mejorada — gira con el dedo o el control."),
+    "المس على المنطقة في المجسم أو اخترها من القائمة:" to arrayOf(
+        "Tap the body region or choose below:",
+        "Tocca una zona del corpo o selezionala qui sotto:",
+        "Touchez une zone du corps ou choisissez ci-dessous :",
+        "Toca una zona del cuerpo o elige abajo:"),
+    "المجسم تشريحي عام، ليس صورة دقيقة لجسمك؛ تناسب الكتفين تقريبي فقط." to arrayOf(
+        "This is a generic anatomical model, not a scan of your body; shoulder proportions are approximate.",
+        "È un modello anatomico generico, non una scansione del tuo corpo; le proporzioni delle spalle sono approssimative.",
+        "C'est un modèle anatomique générique, pas un scan de votre corps ; les épaules sont approximatives.",
+        "Es un modelo anatómico genérico, no un escaneo de tu cuerpo; las proporciones de hombros son aproximadas.")
+)
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
 private val dynamicUiPrefixes=listOf(
@@ -565,7 +582,7 @@ private val dynamicUiPrefixes=listOf(
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
-    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text] ?: foodDiaryPolishTranslations[text] ?: photoAndTypingTranslations[text])?.let{return it[idx]}
+    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text] ?: foodDiaryPolishTranslations[text] ?: photoAndTypingTranslations[text] ?: anatomicalModelTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
     for((prefix,translated) in dynamicUiPrefixes)if(text.startsWith(prefix))
         return translated[idx]+translateUi(text.substring(prefix.length),language)
