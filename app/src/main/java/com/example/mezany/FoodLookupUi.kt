@@ -35,8 +35,7 @@ internal fun rememberFoodLookup(
     includePresets:Boolean=false
 ):FoodLookupUiResult {
     val result by produceState(
-        initialValue=FoodLookupUiResult(),
-        key1=db,key2=query,key3=refresh,key4=evidenceFilter,key5=includePresets
+        FoodLookupUiResult(),db,query,refresh,evidenceFilter,includePresets
     ) {
         delay(170L)
         val loaded=withContext(Dispatchers.IO) {
