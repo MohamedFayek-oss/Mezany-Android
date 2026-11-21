@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -16,7 +15,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -44,31 +42,20 @@ internal fun FoodDateNavigator(
             Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        "تاريخ الوجبات",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        day,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.testTag("food_selected_day")
-                    )
-                }
-                // Keep the badge short at 320dp and with large system text.
-                Text(
-                    if (day == today) "اليوم" else "يوم سابق",
+            // Vertical date header remains readable at 320dp and 160% font;
+            // a right-side status badge could collide with the long ISO date.
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("تاريخ الوجبات",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(day,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.testTag("food_selected_day"))
+                Text(if (day == today) "اليوم" else "يوم سابق",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                    color = MaterialTheme.colorScheme.primary)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -114,9 +101,10 @@ private fun FoodDiaryMetric(
     value: String,
     unit: String,
     tint: androidx.compose.ui.graphics.Color,
+    testTag: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(modifier = modifier,shape = RoundedCornerShape(16.dp),color = tint) {
+    Surface(modifier = modifier.testTag(testTag),shape = RoundedCornerShape(16.dp),color = tint) {
         Column(Modifier.padding(14.dp),verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(label,style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -137,23 +125,23 @@ internal fun FoodDiarySummary(kcal: Double,protein: Double) {
         if (compact) {
             Column(Modifier.fillMaxWidth(),verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FoodDiaryMetric("السعرات المسجلة",number(kcal,0),"سعرة",
-                    MaterialTheme.colorScheme.primaryContainer,Modifier.fillMaxWidth())
+                    MaterialTheme.colorScheme.primaryContainer,"food_kcal_summary",Modifier.fillMaxWidth())
                 FoodDiaryMetric("البروتين",number(protein),"جم",
-                    MaterialTheme.colorScheme.secondaryContainer,Modifier.fillMaxWidth())
+                    MaterialTheme.colorScheme.secondaryContainer,"food_protein_summary",Modifier.fillMaxWidth())
             }
         } else {
             Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FoodDiaryMetric("السعرات المسجلة",number(kcal,0),"سعرة",
-                    MaterialTheme.colorScheme.primaryContainer,Modifier.weight(1f))
+                    MaterialTheme.colorScheme.primaryContainer,"food_kcal_summary",Modifier.weight(1f))
                 FoodDiaryMetric("البروتين",number(protein),"جم",
-                    MaterialTheme.colorScheme.secondaryContainer,Modifier.weight(1f))
+                    MaterialTheme.colorScheme.secondaryContainer,"food_protein_summary",Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-internal fun FoodDiaryEmpty(onAddMeal: () -> Unit) {
+internal fun FoodDiaryEmpty(hasRecordedMeals:Boolean,onAddMeal: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -165,7 +153,7 @@ internal fun FoodDiaryEmpty(onAddMeal: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold)
             Text(
-                "الوجبات القديمة بتظهر لما تختار تاريخ تسجيلها. تقدر ترجع لآخر يوم مسجل من الزر اللي فوق.",
+                if(hasRecordedMeals) "الوجبات القديمة بتظهر لما تختار تاريخ تسجيلها. تقدر ترجع لآخر يوم مسجل من الزر اللي فوق." else "لسه مفيش وجبات مسجلة. ابدأ بإضافة أول وجبة.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
