@@ -520,6 +520,11 @@ private val foodDiaryPolishTranslations=mapOf(
     "يوم سابق" to arrayOf("Past day", "Giorno precedente", "Jour précédent", "Día anterior"),
     "العودة لليوم" to arrayOf("Back to today", "Torna a oggi", "Revenir à aujourd’hui", "Volver a hoy"),
     "آخر يوم مسجل" to arrayOf("Latest logged day", "Ultimo giorno registrato", "Dernier jour enregistré", "Último día registrado"),
+    "لسه مفيش وجبات مسجلة. ابدأ بإضافة أول وجبة." to arrayOf(
+        "No meals logged yet. Start by adding your first meal.",
+        "Non hai ancora registrato pasti. Inizia aggiungendo il primo pasto.",
+        "Aucun repas enregistré pour le moment. Ajoutez votre premier repas.",
+        "Aún no has registrado comidas. Empieza por añadir la primera."),
     "لا توجد وجبات للتاريخ المختار" to arrayOf(
         "No meals on the selected date",
         "Nessun pasto nella data selezionata",
