@@ -87,8 +87,11 @@ internal fun FoodDateNavigator(
                     onClick = { onDate(latestMealDate) },
                     modifier = Modifier.fillMaxWidth().testTag("food_last_meal_day")
                 ) {
-                    Text("آخر يوم مسجل",maxLines=2)
-                    Text(" · $latestMealDate")
+                    Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("آخر يوم مسجل",maxLines=2)
+                        Text(latestMealDate,style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }
