@@ -155,8 +155,11 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                 Hint("اختر أكلة من القاعدة أو أدخل بياناتها. لن تُضاف للسجل قبل التأكيد.")
                 OutlinedTextField(value=foodQuery,onValueChange={foodQuery=it},label={Text("بحث في الأطعمة")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                 if(foodQuery.isNotBlank()) {
-                    val results=remember(foodQuery,refresh){db.foods(foodQuery).take(12)}
-                    if(results.isEmpty()) Hint("لم نجد نتيجة. جرّب جزءًا آخر من الاسم، أو أدخل أكلة جديدة يدويًا.")
+                    val lookup=rememberFoodLookup(db,foodQuery,refresh,includePresets=true)
+                    val ready=lookup.isCurrent(foodQuery,"all")
+                    if(!ready) Hint("جاري البحث في قاعدة الأكل...")
+                    val results=if(ready) lookup.foods.take(12) else emptyList()
+                    if(ready && results.isEmpty()) Hint("لم نجد نتيجة. جرّب جزءًا آخر من الاسم، أو أدخل أكلة جديدة يدويًا.")
                     for(food in results) {
                         TextButton(onClick={
                             name=food.name;kcal100=number(food.kcal100);protein100=number(food.protein100)
@@ -165,9 +168,7 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                             Text("${food.name} — ${number(food.kcal100,0)} سعرة/100جم")
                         }
                     }
-                    val saved=remember(foodQuery,refresh) {
-                        db.presets().filter { foodNameMatches(it.title,foodQuery) }.take(4)
-                    }
+                    val saved=if(ready) lookup.presets else emptyList()
                     saved.forEach { preset ->
                         TextButton(onClick={
                             loadDraft(preset.title,preset.grams,preset.kcal100,preset.protein100,preset.source)
@@ -282,13 +283,16 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
                     onClick={evidenceFilter=key},label={Text(title)})
             }
         }
-        val matches = remember(refresh,query,evidenceFilter) {
-            db.foods(query).filter{evidenceFilter=="all" ||
-                foodEvidence(it.source).key==evidenceFilter}
+        val lookup=rememberFoodLookup(db,query,refresh,evidenceFilter)
+        val ready=lookup.isCurrent(query,evidenceFilter)
+        val matches=if(ready)lookup.foods else emptyList()
+        if(!ready) {
+            Hint("جاري البحث في قاعدة الأكل...")
+        } else {
+            Hint("نتائج البحث: "+matches.size+" صنف. ترتيب المتشابه يبدأ بالأقرب اسمًا ثم الأوضح مصدرًا.")
         }
-        Hint("نتائج البحث: "+matches.size+" صنف. ترتيب المتشابه يبدأ بالأقرب اسمًا ثم الأوضح مصدرًا.")
         val results=matches.take(if(query.isBlank())20 else 40)
-        if(results.isEmpty())Hint("لا يوجد صنف مطابق لهذا البحث والتصنيف؛ غيّر الفلتر أو أضف صنفًا.")
+        if(ready && results.isEmpty())Hint("لا يوجد صنف مطابق لهذا البحث والتصنيف؛ غيّر الفلتر أو أضف صنفًا.")
         results.forEach{f->
             Text(f.name+": "+number(f.kcal100,0)+" سعرة/100 جم | "+
                 number(f.protein100)+" جم بروتين")
@@ -300,7 +304,7 @@ internal fun FoodScreen(db:AppDatabase,day:String,refresh:Int,bump:()->Unit,noti
             TextButton(onClick={editingId=f.id;name=f.name;kcal=number(f.kcal100);protein=number(f.protein100)}){Text("تصحيح البيانات")}
             HorizontalDivider()
         }
-        if(matches.size>results.size)Hint("عرض أول "+results.size+" نتيجة؛ اكتب جزءًا من الاسم لتضييق البحث.")
+        if(ready && matches.size>results.size)Hint("عرض أول "+results.size+" نتيجة؛ اكتب جزءًا من الاسم لتضييق البحث.")
     }
     InfoCard(if(editingId==null)"إضافة منتج / أكلة" else "تعديل بيانات الطعام") {
         OutlinedTextField(value=name,onValueChange={name=it},label={Text("الاسم")},modifier=Modifier.fillMaxWidth())
