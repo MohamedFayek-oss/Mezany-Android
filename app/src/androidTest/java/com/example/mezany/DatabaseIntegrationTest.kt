@@ -71,6 +71,19 @@ class DatabaseIntegrationTest {
         assertEquals("user",foodEvidence(db.foods("عيش بلدي خاص").first().source).key)
         assertTrue(db.foods("أكل البيت").isNotEmpty())
     }
+    @Test fun latestRecordedMealDayIsReadOnlyAndTracksHistoricalData() {
+        assertNull(db.latestMealDate())
+        val older=db.saveMeal("2026-11-17","فطار","أكل قديم",100.0,100.0,2.0,"اختبار")
+        val newer=db.saveMeal("2026-11-19","غداء","أكل أحدث",100.0,140.0,4.0,"اختبار")
+        assertEquals("2026-11-19",db.latestMealDate())
+        assertEquals("أكل قديم",db.meals("2026-11-17").single().foodName)
+        assertTrue(db.meals("2026-11-21").isEmpty())
+        db.deleteMeal(newer)
+        assertEquals("2026-11-17",db.latestMealDate())
+        db.deleteMeal(older)
+        assertNull(db.latestMealDate())
+    }
+
     @Test fun mealAddEditDeleteRestoreAndDuplicateWarnings() {
         val id=db.saveMeal(today,"غداء","تجربة",100.0,130.0,2.7,"مدخل يدوي")
         assertEquals(130.0,db.meals(today).single().kcal,1e-8)
