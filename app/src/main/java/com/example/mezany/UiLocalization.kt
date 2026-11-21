@@ -515,6 +515,7 @@ private val versionUiTranslations=mapOf(
         "Comprueba la versión tras actualizar. No desinstales la aplicación ni borres sus datos.")
 )
 private val foodDiaryPolishTranslations=mapOf(
+    "الوجبات والوصفات والحلة الذكية" to arrayOf("Meals, recipes and smart pot", "Pasti, ricette e pentola smart", "Repas, recettes et marmite intelligente", "Comidas, recetas y olla inteligente"),
     "تاريخ الوجبات" to arrayOf("Meal date", "Data dei pasti", "Date des repas", "Fecha de comidas"),
     "اليوم" to arrayOf("Today", "Oggi", "Aujourd’hui", "Hoy"),
     "يوم سابق" to arrayOf("Past day", "Giorno precedente", "Jour précédent", "Día anterior"),
