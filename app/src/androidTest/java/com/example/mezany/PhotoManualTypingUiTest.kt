@@ -27,6 +27,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /** Isolated database and Compose regression; does not claim a measured FPS. */
+@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 class PhotoManualTypingUiTest {
     @get:Rule val rule=createComposeRule()
     private lateinit var context:Context
