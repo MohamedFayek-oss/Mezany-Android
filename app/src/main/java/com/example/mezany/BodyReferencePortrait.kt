@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
  */
 internal object BodyReferenceChoice {
     const val KEY="body_reference_model"
+    const val CHANGE_KEY="body_reference_change_enabled"
     const val MALE="male"
     const val FEMALE="female"
 
