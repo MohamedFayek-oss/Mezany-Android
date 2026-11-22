@@ -78,11 +78,18 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
     var arm by rememberSaveable {mutableStateOf("")}
     var thigh by rememberSaveable {mutableStateOf("")}
     val measurements=remember(refresh){db.measurements()}
-    var photoShoulderScale by remember {mutableStateOf<Float?>(null)}
+    var choice by remember(refresh) {
+        mutableStateOf(BodyReferenceChoice.normalize(db.setting(BodyReferenceChoice.KEY)))
+    }
     var comparisonId by rememberSaveable {mutableStateOf<Long?>(null)}
-    SectionTitle("جسمي", "مجسم تفاعلي مع قياساتك الحقيقية")
-    BodyModel3D(scaleState,measurements.firstOrNull(),photoShoulderScale)
-    BodyPhotoPoseAi(onApplyShoulderScale={photoShoulderScale=it})
+    SectionTitle("جسمي", "نموذج مرجعي اختياري وقياساتك الحقيقية")
+    BodyReferencePortrait(choice) { selected ->
+        if(selected==null) db.deleteSetting(BodyReferenceChoice.KEY)
+        else db.setSetting(BodyReferenceChoice.KEY,selected)
+        choice=selected
+        bump()
+        notify("تم تحديث نموذج الجسم على جهازك")
+    }
     ScaleConnectionCard(scaleState, requestScalePermission)
     BodyProgressPanel(measurements,scaleState)
     InfoCard("سجل قياسات جديدة") {
@@ -144,7 +151,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
             if(old.navel!=null&&newest.navel!=null)Text("البطن عند السرة: ${number(newest.navel-old.navel)} سم")
             if(old.chest!=null&&newest.chest!=null)Text("الصدر: ${number(newest.chest-old.chest)} سم")
             if(old.hips!=null&&newest.hips!=null)Text("الأرداف: ${number(newest.hips-old.hips)} سم")
-            Hint("اختلاف المحيط لا يثبت مقدار الدهون المفقودة في المنطقة. المجسم الحالي تفاعلي وتوضيحي؛ تحليل الصور بالذكاء الاصطناعي ليس منفذًا بعد.")
+            Hint("اختلاف المحيط لا يثبت مقدار الدهون المفقودة في المنطقة. الصورة المرجعية ليست جسمك الفعلي؛ قياس توزيع الدهون بالصور ليس منفذًا بعد.")
         }
     }
 }
