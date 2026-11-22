@@ -36,6 +36,8 @@ jobs:
           java-version: "17"
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
       - name: Install Android API 36
         shell: bash
         run: |
@@ -78,6 +80,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
       - name: Enable KVM for emulators
         shell: bash
         run: |
