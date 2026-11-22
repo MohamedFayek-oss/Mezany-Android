@@ -9,6 +9,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Changes only to CI retention/caching should not build another 96 MB APK.
+    # Full build on source changes or manual workflow_dispatch remains available.
     paths:
       - "app/**"
       - "build.gradle.kts"
@@ -16,7 +18,6 @@ on:
       - "gradle/**"
       - "gradle.properties"
       - "gradlew"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
