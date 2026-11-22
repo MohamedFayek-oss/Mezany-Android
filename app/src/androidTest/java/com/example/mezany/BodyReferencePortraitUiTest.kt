@@ -3,6 +3,9 @@ package com.example.mezany
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -20,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -70,6 +74,51 @@ class BodyReferencePortraitUiTest {
         rule.onNodeWithTag("body_reference_clear").performClick()
         rule.onNodeWithTag("body_reference_unselected").assertExists()
         rule.onNodeWithTag("body_reference_picture").assertDoesNotExist()
+    }
+
+    @Test fun pairedMeasurementsWarpEitherPortraitAndUserCanRestoreOriginal() {
+        val change=BodyVisualChange(
+            overall=-.027f,waist=-.06f,hips=-.03f,
+            weightDeltaKg=-4.5,
+            weightDates="2026-11-01 — 2026-11-20 (يدوي)",
+            perimeterDates="2026-11-01 — 2026-11-20"
+        )
+        rule.setContent {
+            var active by remember { mutableStateOf(BodyReferenceChoice.MALE) }
+            var enabled by remember { mutableStateOf(true) }
+            MaterialTheme {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    BodyReferencePortrait(
+                        choice=active,onChoice={active=it ?: BodyReferenceChoice.MALE},
+                        visualChange=change,
+                        changeEnabled=enabled,
+                        onChangeEnabled={enabled=it}
+                    )
+                }
+            }
+        }
+        rule.onNodeWithTag("body_reference_morphed_image").assertExists()
+        rule.onNodeWithTag("body_visual_change_toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("body_reference_morphed_image").assertDoesNotExist()
+        rule.onNodeWithContentDescription("نموذج رجل مرجعي من الأمام").assertExists()
+        rule.onNodeWithTag("body_visual_change_toggle").performScrollTo().performClick()
+        rule.onNodeWithTag("body_reference_morphed_image").assertExists()
+        rule.onNodeWithTag("body_reference_female_choice").performScrollTo().performClick()
+        rule.onNodeWithTag("body_reference_morphed_image").assertExists()
+    }
+
+    @Test fun missingComparisonNeverWarpsPhotosOrInventsFatLocation() {
+        rule.setContent {
+            MaterialTheme {
+                BodyReferencePortrait(
+                    choice=BodyReferenceChoice.FEMALE,onChoice={},
+                    visualChange=null
+                )
+            }
+        }
+        rule.onNodeWithTag("body_reference_morphed_image").assertDoesNotExist()
+        rule.onNodeWithTag("body_visual_no_comparison").assertExists()
+        rule.onNodeWithContentDescription("نموذج امرأة مرجعي من الأمام").assertExists()
     }
 
     @Test fun modelChoiceButtonsFit320dpRtlWithVeryLargeFont() {
