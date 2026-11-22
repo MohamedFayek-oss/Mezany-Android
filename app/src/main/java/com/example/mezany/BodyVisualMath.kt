@@ -100,10 +100,15 @@ internal object BodyVisualMath {
         val old=manualPair?.first
         val latest=manualPair?.second
         val chest=boundedDelta(old?.chest,latest?.chest,30.0,220.0,.70,MAX_REGIONAL)
-        val waistSourceOld=old?.waist ?: old?.navel
-        val waistSourceNew=if(old?.waist!=null && latest?.waist!=null)
-            latest.waist else latest?.navel
-        val waist=boundedDelta(waistSourceOld,waistSourceNew,30.0,250.0,.70,MAX_REGIONAL)
+        // Do not silently compare waist in one record with navel in another.
+        val waistPair=when {
+            old?.waist!=null && latest?.waist!=null -> old.waist to latest.waist
+            old?.navel!=null && latest?.navel!=null -> old.navel to latest.navel
+            else -> null
+        }
+        val waist=boundedDelta(
+            waistPair?.first,waistPair?.second,30.0,250.0,.70,MAX_REGIONAL
+        )
         val hips=boundedDelta(old?.hips,latest?.hips,30.0,250.0,.70,MAX_REGIONAL)
         val arm=boundedDelta(old?.arm,latest?.arm,15.0,100.0,.70,MAX_REGIONAL)
         val thigh=boundedDelta(old?.thigh,latest?.thigh,20.0,160.0,.70,MAX_REGIONAL)
@@ -153,9 +158,9 @@ internal object BodyVisualMath {
 
         // The arm is warped about its OWN axis, not pushed outward as part
         // of the torso. Smoothly fall off before the torso starts.
-        val leftArm=x in .14f.. .36f
-        val rightArm=x in .64f.. .86f
-        val armCenter=if(leftArm).257f else .743f
+        val leftArm=x in 0.14f..0.36f
+        val rightArm=x in 0.64f..0.86f
+        val armCenter=if(leftArm)0.257f else 0.743f
         val armInfluence=if(leftArm||rightArm)
             diff.arm*gaussian(y,.42,.22) else 0f
         val armOffset=(x-armCenter)*armInfluence
