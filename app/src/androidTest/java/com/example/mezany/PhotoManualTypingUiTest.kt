@@ -73,11 +73,11 @@ class PhotoManualTypingUiTest {
             }
         }
         rule.waitUntil(12_000) {
-            rule.onAllNodesWithText("READY:رز").fetchSemanticsNodes().isNotEmpty()
+            rule.runOnIdle { rule.onAllNodesWithText("READY:رز").fetchSemanticsNodes().isNotEmpty() }
         }
         rule.onNodeWithTag("search_input").performTextReplacement("فراخ")
         rule.waitUntil(12_000) {
-            rule.onAllNodesWithText("READY:فراخ").fetchSemanticsNodes().isNotEmpty()
+            rule.runOnIdle { rule.onAllNodesWithText("READY:فراخ").fetchSemanticsNodes().isNotEmpty() }
         }
         assertTrue(db.meals("2026-11-21").isEmpty())
     }
