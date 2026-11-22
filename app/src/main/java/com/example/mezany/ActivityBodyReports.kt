@@ -81,15 +81,35 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
     var choice by remember(refresh) {
         mutableStateOf(BodyReferenceChoice.normalize(db.setting(BodyReferenceChoice.KEY)))
     }
+    var showVisualChange by remember(refresh) {
+        mutableStateOf(db.setting(BodyReferenceChoice.CHANGE_KEY)!="off")
+    }
+    // A reading without a comparable previous date never reshapes the picture.
+    // Overall weight uses paired Health Connect records if newer; regional
+    // differences are based ONLY on actual paired manual circumferences.
+    val weightHistory=(scaleState as? ScaleState.Ready)?.data?.weights.orEmpty()
+    val visualChange=remember(measurements,weightHistory) {
+        BodyVisualMath.fromMeasurements(measurements,weightHistory)
+    }
     var comparisonId by rememberSaveable {mutableStateOf<Long?>(null)}
     SectionTitle("جسمي", "نموذج مرجعي اختياري وقياساتك الحقيقية")
-    BodyReferencePortrait(choice) { selected ->
-        if(selected==null) db.deleteSetting(BodyReferenceChoice.KEY)
-        else db.setSetting(BodyReferenceChoice.KEY,selected)
-        choice=selected
-        bump()
-        notify("تم تحديث نموذج الجسم على جهازك")
-    }
+    BodyReferencePortrait(
+        choice=choice,
+        onChoice={ selected ->
+            if(selected==null) db.deleteSetting(BodyReferenceChoice.KEY)
+            else db.setSetting(BodyReferenceChoice.KEY,selected)
+            choice=selected
+            bump()
+            notify("تم تحديث نموذج الجسم على جهازك")
+        },
+        visualChange=visualChange,
+        changeEnabled=showVisualChange,
+        onChangeEnabled={ enabled ->
+            db.setSetting(BodyReferenceChoice.CHANGE_KEY,if(enabled)"on" else "off")
+            showVisualChange=enabled
+            bump()
+        }
+    )
     ScaleConnectionCard(scaleState, requestScalePermission)
     BodyProgressPanel(measurements,scaleState)
     InfoCard("سجل قياسات جديدة") {
