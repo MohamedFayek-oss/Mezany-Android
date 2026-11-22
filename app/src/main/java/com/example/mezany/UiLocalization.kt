@@ -594,6 +594,23 @@ private val referencePortraitTranslations=mapOf(
         "La référence ne représente pas votre corps; la mesure des graisses par photo n'est pas disponible.",
         "La imagen no es tu cuerpo; no hay medición de grasa por zonas a partir de fotos.")
 )
+private val visualMorphTranslations=mapOf(
+    "عرض التغير التقريبي حسب القياسات" to arrayOf(
+        "Illustrate change using saved measurements",
+        "Illustra il cambiamento dalle misure salvate",
+        "Illustrer le changement selon les mesures enregistrées",
+        "Ilustrar cambios con medidas guardadas"),
+    "الفرق البصري تقديري ومحدود، مقارنة بأول قياس محفوظ، وليس شكل جسمك الحقيقي أو خريطة الدهون." to arrayOf(
+        "This limited visual effect compares measurements over time; it is not your actual body shape or a body-fat map.",
+        "Questa variazione visiva limitata confronta misure nel tempo; non riproduce il tuo corpo né mappa il grasso.",
+        "Cet effet visuel limité compare les mesures au fil du temps; ce n'est ni votre corps réel ni une carte des graisses.",
+        "Este efecto visual limitado compara medidas a lo largo del tiempo; no es tu cuerpo real ni un mapa de grasa."),
+    "التغيير البصري يحتاج قياسين بتاريخين مختلفين. قراءة واحدة أو نسبة الدهون الكلية لا تحدد شكل مناطق الجسم." to arrayOf(
+        "Visual change needs two readings on different dates. A single reading or overall body-fat percentage cannot determine regional body shape.",
+        "La variazione visiva richiede due letture in date diverse. Una misura sola o il grasso totale non indica la forma delle singole zone.",
+        "La variation visuelle nécessite deux mesures à des dates différentes. Une seule mesure ou le pourcentage global de graisse ne suffit pas à définir la forme locale.",
+        "El cambio visual necesita dos mediciones en fechas distintas. Una lectura o el porcentaje total de grasa no indican la forma de cada zona.")
+)
 private val indices=mapOf("en" to 0,"it" to 1,"fr" to 2,"es" to 3)
 
 private val dynamicUiPrefixes=listOf(
@@ -601,13 +618,16 @@ private val dynamicUiPrefixes=listOf(
     "المنطقة: " to arrayOf("Region: ","Zona: ","Région : ","Zona: "),
     "آخر وزن: " to arrayOf("Latest weight: ","Ultimo peso: ","Dernier poids : ","Último peso: "),
     "نتائج البحث: " to arrayOf("Search results: ","Risultati: ","Résultats : ","Resultados: "),
+    "فترة الوزن: " to arrayOf("Weight comparison: ","Confronto peso: ","Comparaison du poids : ","Comparación de peso: "),
+    "فترة المحيطات: " to arrayOf("Circumference comparison: ","Confronto circonferenze: ","Comparaison des mensurations : ","Comparación de perímetros: "),
+    "فرق الوزن بين القراءتين: " to arrayOf("Weight change: ","Variazione peso: ","Changement de poids : ","Cambio de peso: "),
     "آخر قراءة: " to arrayOf("Latest reading: ","Ultima lettura: ","Dernière mesure : ","Última lectura: ")
 )
 
 internal fun translateUi(text:String,language:String):String {
     if(language=="ar")return text
     val idx=indices[language]?:return text
-    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text] ?: foodDiaryPolishTranslations[text] ?: photoAndTypingTranslations[text] ?: referencePortraitTranslations[text])?.let{return it[idx]}
+    (uiTranslations[text] ?: additionalUiTranslations[text] ?: finalUiTranslations[text] ?: privacyUiTranslations[text] ?: cameraUiTranslations[text] ?: nationalityUiTranslations[text] ?: photoQaUiTranslations[text] ?: finishQaUiTranslations[text] ?: versionUiTranslations[text] ?: foodDiaryPolishTranslations[text] ?: photoAndTypingTranslations[text] ?: referencePortraitTranslations[text] ?: visualMorphTranslations[text])?.let{return it[idx]}
     // Simple dynamic labels only. Values/data are preserved verbatim.
     for((prefix,translated) in dynamicUiPrefixes)if(text.startsWith(prefix))
         return translated[idx]+translateUi(text.substring(prefix.length),language)
