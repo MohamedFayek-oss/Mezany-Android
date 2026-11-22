@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.min
 
 /**
@@ -25,6 +27,12 @@ internal fun BodyWarpedReferenceImage(
     modifier:Modifier=Modifier
 ) {
     val ctx=LocalContext.current
+    val altText=translateUi(
+        if(pictureRes==R.drawable.body_reference_male)
+            "نموذج رجل مرجعي من الأمام"
+        else "نموذج امرأة مرجعي من الأمام",
+        LocalMezanyLanguage.current
+    )
     val bitmap=remember(pictureRes) {
         BitmapFactory.decodeResource(
             ctx.resources,pictureRes,
@@ -39,7 +47,8 @@ internal fun BodyWarpedReferenceImage(
     val paint=remember {
         Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     }
-    Canvas(modifier.fillMaxSize().testTag("body_reference_morphed_image")) {
+    Canvas(modifier.fillMaxSize().testTag("body_reference_morphed_image")
+        .semantics { contentDescription=altText }) {
         val scale=min(size.width/bitmap.width,size.height/bitmap.height)
         val x=(size.width-bitmap.width*scale)/2f
         val y=(size.height-bitmap.height*scale)/2f
