@@ -38,10 +38,12 @@ class BodyReferenceSettingsIntegrationTest {
         val before=db.meals("2026-11-19").single()
         val measured=db.measurements().single()
         db.setSetting(BodyReferenceChoice.KEY,BodyReferenceChoice.MALE)
+        db.setSetting(BodyReferenceChoice.CHANGE_KEY,"off")
         assertEquals("male",db.setting(BodyReferenceChoice.KEY))
         val backup=db.exportJson()
 
         db.setSetting(BodyReferenceChoice.KEY,BodyReferenceChoice.FEMALE)
+        db.setSetting(BodyReferenceChoice.CHANGE_KEY,"on")
         assertEquals("female",db.setting(BodyReferenceChoice.KEY))
         assertEquals(before,db.meals("2026-11-19").single())
         assertEquals(measured,db.measurements().single())
@@ -49,6 +51,7 @@ class BodyReferenceSettingsIntegrationTest {
         // Only disposable test data is ever restored by an instrumentation test.
         db.restoreJson(backup)
         assertEquals("male",db.setting(BodyReferenceChoice.KEY))
+        assertEquals("off",db.setting(BodyReferenceChoice.CHANGE_KEY))
         assertEquals(before,db.meals("2026-11-19").single())
         assertEquals(measured,db.measurements().single())
 
