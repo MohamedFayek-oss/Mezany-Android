@@ -125,9 +125,12 @@ internal fun BodyReferencePortrait(
                     ) {
                         Image(
                             painter=painterResource(picture),
-                            contentDescription=if(active==BodyReferenceChoice.MALE)
-                                "نموذج رجل مرجعي من الأمام"
+                            contentDescription=translateUi(
+                                if(active==BodyReferenceChoice.MALE)
+                                    "نموذج رجل مرجعي من الأمام"
                                 else "نموذج امرأة مرجعي من الأمام",
+                                LocalMezanyLanguage.current
+                            ),
                             modifier=Modifier.fillMaxWidth().height(photoHeight),
                             contentScale=ContentScale.Fit
                         )
