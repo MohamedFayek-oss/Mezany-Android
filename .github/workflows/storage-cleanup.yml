@@ -1,0 +1,75 @@
+name: Mezany - One-time redundant APK artifact cleanup
+
+# This file is intentionally triggered once when first added to main.
+# It never runs for source commits, and can be run manually if necessary.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/storage-cleanup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  clean-only-allowlisted-old-apks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify new signed main release and remove only obsolete archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GH_REPO" != "MohamedFayek-oss/Mezany-Android" ]]; then
+            echo "::error::Unexpected repository; refusing to delete"
+            exit 1
+          fi
+
+          # Never delete old fallbacks unless the new body-model release
+          # has passed ALL main jobs, including the API 28/35 emulators.
+          latest_run="45079565542"
+          conclusion="$(gh api "repos/$GH_REPO/actions/runs/$latest_run" --jq '.conclusion')"
+          if [[ "$conclusion" != "success" ]]; then
+            echo "New main build is not fully green; preserving all artifacts."
+            exit 0
+          fi
+          latest_artifact="$(gh api "repos/$GH_REPO/actions/runs/$latest_run/artifacts" --jq '.artifacts[] | select(.name=="Mezany-debug-apk" and .expired==false) | .id' | head -1)"
+          if [[ -z "$latest_artifact" ]]; then
+            echo "::error::No signed APK artifact in the verified release; refusing cleanup."
+            exit 1
+          fi
+          echo "Preserving the main signed APK artifact $latest_artifact and the installed 0.13.1 beta."
+
+          # Explicit allowlist: two superseded APKs, not the currently
+          # installed stable version (#83), latest release (#85), data-QA
+          # fixture APKs, database backups, source, or diagnostic reports.
+          # artifact ID -> expected originating workflow run ID
+          for entry in "14590447992:44651040813" "14711621710:44915015562"; do
+            id="${entry%%:*}"
+            expected_run="${entry##*:}"
+            metadata="$(gh api "repos/$GH_REPO/actions/artifacts/$id" 2>/dev/null || true)"
+            if [[ -z "$metadata" ]]; then
+              echo "Artifact $id already expired/deleted; skipping."
+              continue
+            fi
+            actual_name="$(jq -r '.name' <<<"$metadata")"
+            actual_run="$(jq -r '.workflow_run.id' <<<"$metadata")"
+            expired="$(jq -r '.expired' <<<"$metadata")"
+            bytes="$(jq -r '.size_in_bytes' <<<"$metadata")"
+            if [[ "$actual_name" != "Mezany-debug-apk" || "$actual_run" != "$expected_run" ]]; then
+              echo "::error::Artifact $id metadata mismatch; refusing deletion."
+              exit 1
+            fi
+            if [[ "$expired" == "true" ]]; then
+              echo "Artifact $id expired; skipping."
+              continue
+            fi
+            echo "Deleting redundant APK artifact $id from run $actual_run ($bytes bytes)."
+            gh api --method DELETE "repos/$GH_REPO/actions/artifacts/$id"
+          done
+          echo "Old artifact cleanup complete; no repository source or user data removed."
