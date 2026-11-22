@@ -127,6 +127,10 @@ jobs:
           java-version: "17"
       - name: Cache Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # The signed APK job already refreshes the shared Gradle cache.
+          # Emulator jobs consume it but must not add duplicate large caches.
+          cache-read-only: true
       - name: Enable KVM access for Android emulator
         shell: bash
         run: |
