@@ -47,8 +47,10 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+      # Successful runs are reproducible from the CI logs. Save diagnostic
+      # archives only for failures so old PRs do not accumulate artifacts.
       - name: Upload unit and lint diagnostics
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: pr-unit-and-lint-reports
@@ -57,7 +59,7 @@ jobs:
             app/build/test-results
             app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
 
   real-android:
     needs: fast-checks
@@ -92,8 +94,9 @@ jobs:
           script: |
             chmod +x ./gradlew
             ./gradlew --no-daemon :app:connectedDebugAndroidTest --stacktrace
+      # Keep real-device reports only when a failure needs investigation.
       - name: Upload emulator diagnostics
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: pr-android-api-${{ matrix.api-level }}-reports
@@ -101,4 +104,4 @@ jobs:
             app/build/reports/androidTests/connected
             app/build/outputs/androidTest-results/connected
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
