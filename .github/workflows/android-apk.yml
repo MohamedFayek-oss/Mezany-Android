@@ -107,7 +107,7 @@ jobs:
           name: Mezany-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
   android-instrumented-qa:
     name: Android API ${{ matrix.api-level }} database, UI & app QA
@@ -166,4 +166,4 @@ jobs:
             app/build/outputs/androidTest-results/connected
             app/build/qa-screens
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 2
