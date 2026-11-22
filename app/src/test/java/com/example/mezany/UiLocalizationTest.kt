@@ -117,6 +117,23 @@ class UiLocalizationTest {
         }
     }
 
+    @Test fun referencePortraitSelectionAndSafetyCopyAreTranslated() {
+        val fields=listOf(
+            "نموذج الجسم","اختار النوع لعرض النموذج المرجعي","ذكر","أنثى",
+            "مفيش نموذج محدد. اختار ذكر أو أنثى علشان يظهر النموذج.",
+            "عدم تحديد نموذج",
+            "الصورة مرجع شكلي فقط، مش صورة جسمك الحقيقي ولا قياس لمكان الدهون أو حجم العضلات. اختيارك اختياري ومحفوظ على جهازك.",
+            "نموذج رجل مرجعي من الأمام","نموذج امرأة مرجعي من الأمام",
+            "نموذج مرجعي اختياري وقياساتك الحقيقية",
+            "الصورة المرجعية ليست جسمك الفعلي؛ قياس توزيع الدهون بالصور ليس منفذًا بعد."
+        )
+        for(language in listOf("en","it","fr","es"))
+            for(field in fields)
+                assertNotEquals("Missing translation: $language / $field",
+                    field,translateUi(field,language))
+        assertEquals("غير معرّف",translateUi("غير معرّف","ar"))
+    }
+
     @Test fun fallbackKeepsUntranslatedOrUserTextExactly() {
         val personValue="الطعام الذي سجلته اليوم: 250"
         assertEquals(personValue,translateUi(personValue,"fr"))
