@@ -292,6 +292,11 @@ internal class AppDatabase(
                         "نوع النموذج في النسخة يجب أن يكون ذكرًا أو أنثى"
                     }
                 }
+                if(table=="settings" && obj.getString("key")==BodyReferenceChoice.CHANGE_KEY) {
+                    require(obj.get("value") is String && obj.getString("value") in setOf("on","off")) {
+                        "اختيار عرض تغير الجسم غير صالح في النسخة"
+                    }
+                }
                 if(table=="settings" && obj.getString("key")==NationalityProfile.KEY) {
                     require(obj.get("value") is String) {"جنسية غير صالحة في النسخة"}
                     require(NationalityProfile.normalize(obj.getString("value"))!=null) {
