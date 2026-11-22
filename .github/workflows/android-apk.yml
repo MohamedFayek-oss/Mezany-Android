@@ -9,6 +9,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Changes only to CI retention/caching should not build another 96 MB APK.
+    # Full build on source changes or manual workflow_dispatch remains available.
     paths:
       - "app/**"
       - "build.gradle.kts"
@@ -16,7 +18,6 @@ on:
       - "gradle/**"
       - "gradle.properties"
       - "gradlew"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
@@ -107,7 +108,7 @@ jobs:
           name: Mezany-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
 
   android-instrumented-qa:
     name: Android API ${{ matrix.api-level }} database, UI & app QA
@@ -127,6 +128,10 @@ jobs:
           java-version: "17"
       - name: Cache Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # The signed APK job already refreshes the shared Gradle cache.
+          # Emulator jobs consume it but must not add duplicate large caches.
+          cache-read-only: true
       - name: Enable KVM access for Android emulator
         shell: bash
         run: |
@@ -166,4 +171,4 @@ jobs:
             app/build/outputs/androidTest-results/connected
             app/build/qa-screens
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 2
