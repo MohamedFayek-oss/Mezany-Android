@@ -78,11 +78,38 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
     var arm by rememberSaveable {mutableStateOf("")}
     var thigh by rememberSaveable {mutableStateOf("")}
     val measurements=remember(refresh){db.measurements()}
-    var photoShoulderScale by remember {mutableStateOf<Float?>(null)}
+    var choice by remember(refresh) {
+        mutableStateOf(BodyReferenceChoice.normalize(db.setting(BodyReferenceChoice.KEY)))
+    }
+    var showVisualChange by remember(refresh) {
+        mutableStateOf(db.setting(BodyReferenceChoice.CHANGE_KEY)!="off")
+    }
+    // A reading without a comparable previous date never reshapes the picture.
+    // Overall weight uses paired Health Connect records if newer; regional
+    // differences are based ONLY on actual paired manual circumferences.
+    val weightHistory=(scaleState as? ScaleState.Ready)?.data?.weights.orEmpty()
+    val visualChange=remember(measurements,weightHistory) {
+        BodyVisualMath.fromMeasurements(measurements,weightHistory)
+    }
     var comparisonId by rememberSaveable {mutableStateOf<Long?>(null)}
-    SectionTitle("جسمي", "مجسم تفاعلي مع قياساتك الحقيقية")
-    BodyModel3D(scaleState,measurements.firstOrNull(),photoShoulderScale)
-    BodyPhotoPoseAi(onApplyShoulderScale={photoShoulderScale=it})
+    SectionTitle("جسمي", "نموذج مرجعي اختياري وقياساتك الحقيقية")
+    BodyReferencePortrait(
+        choice=choice,
+        onChoice={ selected ->
+            if(selected==null) db.deleteSetting(BodyReferenceChoice.KEY)
+            else db.setSetting(BodyReferenceChoice.KEY,selected)
+            choice=selected
+            bump()
+            notify("تم تحديث نموذج الجسم على جهازك")
+        },
+        visualChange=visualChange,
+        changeEnabled=showVisualChange,
+        onChangeEnabled={ enabled ->
+            db.setSetting(BodyReferenceChoice.CHANGE_KEY,if(enabled)"on" else "off")
+            showVisualChange=enabled
+            bump()
+        }
+    )
     ScaleConnectionCard(scaleState, requestScalePermission)
     BodyProgressPanel(measurements,scaleState)
     InfoCard("سجل قياسات جديدة") {
@@ -144,7 +171,7 @@ internal fun BodyScreen(db:AppDatabase,refresh:Int,bump:()->Unit,notify:(String)
             if(old.navel!=null&&newest.navel!=null)Text("البطن عند السرة: ${number(newest.navel-old.navel)} سم")
             if(old.chest!=null&&newest.chest!=null)Text("الصدر: ${number(newest.chest-old.chest)} سم")
             if(old.hips!=null&&newest.hips!=null)Text("الأرداف: ${number(newest.hips-old.hips)} سم")
-            Hint("اختلاف المحيط لا يثبت مقدار الدهون المفقودة في المنطقة. المجسم الحالي تفاعلي وتوضيحي؛ تحليل الصور بالذكاء الاصطناعي ليس منفذًا بعد.")
+            Hint("اختلاف المحيط لا يثبت مقدار الدهون المفقودة في المنطقة. الصورة المرجعية ليست جسمك الفعلي؛ قياس توزيع الدهون بالصور ليس منفذًا بعد.")
         }
     }
 }

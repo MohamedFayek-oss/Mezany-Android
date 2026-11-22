@@ -286,6 +286,17 @@ internal class AppDatabase(
                     "measurements" -> listOf("weight","body_fat","waist","navel","chest","hips","arm","thigh")
                     else -> emptyList()
                 }
+                if(table=="settings" && obj.getString("key")==BodyReferenceChoice.KEY) {
+                    require(obj.get("value") is String) {"نوع النموذج غير صالح في النسخة"}
+                    require(BodyReferenceChoice.normalize(obj.getString("value"))!=null) {
+                        "نوع النموذج في النسخة يجب أن يكون ذكرًا أو أنثى"
+                    }
+                }
+                if(table=="settings" && obj.getString("key")==BodyReferenceChoice.CHANGE_KEY) {
+                    require(obj.get("value") is String && obj.getString("value") in setOf("on","off")) {
+                        "اختيار عرض تغير الجسم غير صالح في النسخة"
+                    }
+                }
                 if(table=="settings" && obj.getString("key")==NationalityProfile.KEY) {
                     require(obj.get("value") is String) {"جنسية غير صالحة في النسخة"}
                     require(NationalityProfile.normalize(obj.getString("value"))!=null) {

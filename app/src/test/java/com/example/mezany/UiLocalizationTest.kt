@@ -80,7 +80,7 @@ class UiLocalizationTest {
         for(lang in listOf("en","it","fr","es")) {
             assertNotEquals(title,translateUi(title,lang))
             assertNotEquals(safety,translateUi(safety,lang))
-            assertEquals("0.13.2-beta",translateUi("0.13.2-beta",lang))
+            assertEquals("0.13.3-beta",translateUi("0.13.3-beta",lang))
         }
     }
 
@@ -114,6 +114,41 @@ class UiLocalizationTest {
             }
             val userFood="كشري بصلصة حارة"
             assertEquals(userFood,translateUi(userFood,lang))
+        }
+    }
+
+    @Test fun referencePortraitSelectionAndSafetyCopyAreTranslated() {
+        val fields=listOf(
+            "نموذج الجسم","اختار النوع لعرض النموذج المرجعي","ذكر","أنثى",
+            "مفيش نموذج محدد. اختار ذكر أو أنثى علشان يظهر النموذج.",
+            "عدم تحديد نموذج",
+            "الصورة مرجع شكلي فقط، مش صورة جسمك الحقيقي ولا قياس لمكان الدهون أو حجم العضلات. اختيارك اختياري ومحفوظ على جهازك.",
+            "نموذج رجل مرجعي من الأمام","نموذج امرأة مرجعي من الأمام",
+            "نموذج مرجعي اختياري وقياساتك الحقيقية",
+            "الصورة المرجعية ليست جسمك الفعلي؛ قياس توزيع الدهون بالصور ليس منفذًا بعد."
+        )
+        for(language in listOf("en","it","fr","es"))
+            for(field in fields)
+                assertNotEquals("Missing translation: $language / $field",
+                    field,translateUi(field,language))
+        assertEquals("غير معرّف",translateUi("غير معرّف","ar"))
+    }
+
+    @Test fun bodyVisualComparisonSafetyAndSwitchCopyTranslate() {
+        val lines=listOf(
+            "عرض التغير التقريبي حسب القياسات",
+            "الفرق البصري تقديري ومحدود، مقارنة بأول قياس محفوظ، وليس شكل جسمك الحقيقي أو خريطة الدهون.",
+            "التغيير البصري يحتاج قياسين بتاريخين مختلفين. قراءة واحدة أو نسبة الدهون الكلية لا تحدد شكل مناطق الجسم."
+        )
+        for(lang in listOf("en","it","fr","es")) {
+            for(line in lines) {
+                assertNotEquals("Missing visual-model translation: $lang - $line",
+                    line,translateUi(line,lang))
+            }
+            assertTrue(translateUi("فترة الوزن: 2026-11-01 — 2026-11-20",lang)
+                .contains("2026-11-20"))
+            assertTrue(translateUi("فرق الوزن بين القراءتين: -4.5 كجم",lang)
+                .contains("-4.5"))
         }
     }
 
