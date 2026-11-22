@@ -13,7 +13,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -72,13 +73,9 @@ class PhotoManualTypingUiTest {
                 }
             }
         }
-        rule.waitUntil(12_000) {
-            rule.runOnIdle { rule.onAllNodesWithText("READY:رز").fetchSemanticsNodes().isNotEmpty() }
-        }
+        rule.waitUntilAtLeastOneExists(hasText("READY:رز"),timeoutMillis=12_000L)
         rule.onNodeWithTag("search_input").performTextReplacement("فراخ")
-        rule.waitUntil(12_000) {
-            rule.runOnIdle { rule.onAllNodesWithText("READY:فراخ").fetchSemanticsNodes().isNotEmpty() }
-        }
+        rule.waitUntilAtLeastOneExists(hasText("READY:فراخ"),timeoutMillis=12_000L)
         assertTrue(db.meals("2026-11-21").isEmpty())
     }
 }
