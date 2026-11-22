@@ -134,6 +134,24 @@ class UiLocalizationTest {
         assertEquals("غير معرّف",translateUi("غير معرّف","ar"))
     }
 
+    @Test fun bodyVisualComparisonSafetyAndSwitchCopyTranslate() {
+        val lines=listOf(
+            "عرض التغير التقريبي حسب القياسات",
+            "الفرق البصري تقديري ومحدود، مقارنة بأول قياس محفوظ، وليس شكل جسمك الحقيقي أو خريطة الدهون.",
+            "التغيير البصري يحتاج قياسين بتاريخين مختلفين. قراءة واحدة أو نسبة الدهون الكلية لا تحدد شكل مناطق الجسم."
+        )
+        for(lang in listOf("en","it","fr","es")) {
+            for(line in lines) {
+                assertNotEquals("Missing visual-model translation: $lang - $line",
+                    line,translateUi(line,lang))
+            }
+            assertTrue(translateUi("فترة الوزن: 2026-11-01 — 2026-11-20",lang)
+                .contains("2026-11-20"))
+            assertTrue(translateUi("فرق الوزن بين القراءتين: -4.5 كجم",lang)
+                .contains("-4.5"))
+        }
+    }
+
     @Test fun fallbackKeepsUntranslatedOrUserTextExactly() {
         val personValue="الطعام الذي سجلته اليوم: 250"
         assertEquals(personValue,translateUi(personValue,"fr"))
