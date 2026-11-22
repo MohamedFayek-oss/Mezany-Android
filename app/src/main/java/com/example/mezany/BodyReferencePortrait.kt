@@ -15,6 +15,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -56,7 +58,10 @@ internal object BodyReferenceChoice {
 @Composable
 internal fun BodyReferencePortrait(
     choice:String?,
-    onChoice:(String?)->Unit
+    onChoice:(String?)->Unit,
+    visualChange:BodyVisualChange?=null,
+    changeEnabled:Boolean=true,
+    onChangeEnabled:(Boolean)->Unit={}
 ) {
     val active=BodyReferenceChoice.normalize(choice)
     Card(
@@ -123,18 +128,78 @@ internal fun BodyReferencePortrait(
                             .testTag("body_reference_picture"),
                         contentAlignment=Alignment.Center
                     ) {
-                        Image(
-                            painter=painterResource(picture),
-                            contentDescription=translateUi(
-                                if(active==BodyReferenceChoice.MALE)
-                                    "نموذج رجل مرجعي من الأمام"
-                                else "نموذج امرأة مرجعي من الأمام",
-                                LocalMezanyLanguage.current
-                            ),
-                            modifier=Modifier.fillMaxWidth().height(photoHeight),
-                            contentScale=ContentScale.Fit
-                        )
+                        if(changeEnabled && visualChange?.hasVisibleDifference==true) {
+                            BodyWarpedReferenceImage(
+                                pictureRes=picture,
+                                difference=visualChange
+                            )
+                        } else {
+                            Image(
+                                painter=painterResource(picture),
+                                contentDescription=translateUi(
+                                    if(active==BodyReferenceChoice.MALE)
+                                        "نموذج رجل مرجعي من الأمام"
+                                    else "نموذج امرأة مرجعي من الأمام",
+                                    LocalMezanyLanguage.current
+                                ),
+                                modifier=Modifier.fillMaxWidth().height(photoHeight),
+                                contentScale=ContentScale.Fit
+                            )
+                        }
                     }
+                }
+                if(visualChange?.hasComparableMeasurements==true) {
+                    Surface(
+                        modifier=Modifier.fillMaxWidth().testTag("body_visual_comparison_card"),
+                        color=MaterialTheme.colorScheme.surfaceVariant,
+                        shape=RoundedCornerShape(16.dp)
+                    ) {
+                        Column(
+                            modifier=Modifier.fillMaxWidth().padding(12.dp),
+                            verticalArrangement=Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier=Modifier.fillMaxWidth(),
+                                horizontalArrangement=Arrangement.spacedBy(10.dp),
+                                verticalAlignment=Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "عرض التغير التقريبي حسب القياسات",
+                                    modifier=Modifier.weight(1f),
+                                    style=MaterialTheme.typography.bodyMedium
+                                )
+                                Switch(
+                                    checked=changeEnabled,
+                                    onCheckedChange=onChangeEnabled,
+                                    modifier=Modifier.testTag("body_visual_change_toggle")
+                                )
+                            }
+                            visualChange.weightDeltaKg?.let {
+                                Text(
+                                    "فرق الوزن بين القراءتين: ${number(it,1)} كجم",
+                                    style=MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            visualChange.weightDates?.let {
+                                Text("فترة الوزن: $it",style=MaterialTheme.typography.labelSmall)
+                            }
+                            visualChange.perimeterDates?.let {
+                                Text("فترة المحيطات: $it",style=MaterialTheme.typography.labelSmall)
+                            }
+                            Text(
+                                "الفرق البصري تقديري ومحدود، مقارنة بأول قياس محفوظ، وليس شكل جسمك الحقيقي أو خريطة الدهون.",
+                                color=MaterialTheme.colorScheme.onSurfaceVariant,
+                                style=MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        "التغيير البصري يحتاج قياسين بتاريخين مختلفين. قراءة واحدة أو نسبة الدهون الكلية لا تحدد شكل مناطق الجسم.",
+                        modifier=Modifier.fillMaxWidth().testTag("body_visual_no_comparison"),
+                        style=MaterialTheme.typography.bodySmall,
+                        color=MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 TextButton(
                     onClick={onChoice(null)},
